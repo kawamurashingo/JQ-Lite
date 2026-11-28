@@ -873,8 +873,8 @@ sub _strict_v3_literal_path_steps {
     my $steps = _parse_v3_literal_iterator_path($path);
     return $steps if $steps;
     return undef unless defined($path)
-        && $path =~ /\A\.([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)\z/;
-    return [ map { ['field', $_] } split /\./, $1 ];
+        && $path =~ /\A\.([A-Za-z_]\w*(?:\s*\.[A-Za-z_]\w*)*)\z/;
+    return [ map { ['field', $_] } split /\s*\./, $1 ];
 }
 
 sub _evaluate_value_expression {
@@ -1066,6 +1066,17 @@ sub _evaluate_value_expression {
                 }
                 return (\@values, 1);
             }
+        }
+    }
+
+    # Complete named/index paths preserve missing intermediate fields.
+    # Keep iterators and legacy field-only array projection on their
+    # existing routes. Only audited field/index steps enter this visitor.
+    if ($copy =~ /\A\.[A-Za-z_]\w*(?:\s*\.[A-Za-z_]\w*)+\s*\[/) {
+        my $steps = _parse_v3_literal_iterator_path($copy);
+        if ($steps && !grep { $_->[0] ne 'field' && $_->[0] ne 'index' } @$steps) {
+            my @values = _traverse_v3_field_iterator($context, $copy, $steps);
+            return (\@values, 1);
         }
     }
 

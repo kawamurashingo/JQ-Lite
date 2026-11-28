@@ -1770,4 +1770,57 @@ subtest 'grouped streams preserve audited strict path errors' => sub {
         JSON::PP->new->decode('[true]'), 'constructor');
 };
 
+subtest 'indexed nulls, grouped try and spaced slice sources' => sub {
+    is_deeply([$jq->run_query('{}', '[.a.b[0]]')],
+        JSON::PP->new->decode('[[null]]'), 'indexed-array');
+    is_deeply([$jq->run_query('{}', '{x:.a.b[0]}')],
+        JSON::PP->new->decode('[{"x":null}]'), 'indexed-object');
+    is_deeply([$jq->run_query('{"a":null}', '[.a.b[0]]')],
+        JSON::PP->new->decode('[[null]]'), 'indexed-null');
+    is_deeply([$jq->run_query('{}', '[.a.b[-1]]')],
+        JSON::PP->new->decode('[[null]]'), 'indexed-negative');
+    is_deeply([$jq->run_query('{"a":{"b":[[1,2]]}}', '[.a.b[0][1]]')],
+        JSON::PP->new->decode('[[2]]'), 'indexed-multi');
+    is_deeply([$jq->run_query('{"a":{"b":[7]}}', '{x:.a.b[0]}')],
+        JSON::PP->new->decode('[{"x":7}]'), 'indexed-value');
+    is_deeply([$jq->run_query('{"a":{"b":2}}', '[.a.b[0]?]')],
+        JSON::PP->new->decode('[[]]'), 'indexed-optional');
+    runtime_error('{"a":{"b":2}}', '[.a.b[0]]',
+        'Cannot index number with number', 'indexed-error');
+    is_deeply([$jq->run_query('{}', 'false or .a != (try .b)')],
+        JSON::PP->new->decode('[false]'), 'try-or');
+    is_deeply([$jq->run_query('{}', 'select(false or .a != (try .b))')],
+        JSON::PP->new->decode('[]'), 'try-select');
+    is_deeply([$jq->run_query('{}', 'true and .a == (try .b)')],
+        JSON::PP->new->decode('[true]'), 'try-and');
+    is_deeply([$jq->run_query('{}', 'false or (try .a) != .b')],
+        JSON::PP->new->decode('[false]'), 'try-left');
+    is_deeply([$jq->run_query('{"a":2,"b":3}', 'false or .a[0] == (try .b[0])')],
+        JSON::PP->new->decode('[]'), 'try-empty');
+    is_deeply([$jq->run_query('{"a":7,"b":3}', 'false or .a == (try .b[0] catch 7)')],
+        JSON::PP->new->decode('[true]'), 'try-catch');
+    is_deeply([$jq->run_query('{"a":1,"b":[1,2]}', 'false or .a == (try .b[])')],
+        JSON::PP->new->decode('[true,false]'), 'try-multi');
+    is_deeply([$jq->run_query('{"a":2,"b":3}', 'true or .a[0] == (try .b[0])')],
+        JSON::PP->new->decode('[true]'), 'try-short');
+    is_deeply([$jq->run_query('{}', '[.a .b[0:1]]')],
+        JSON::PP->new->decode('[[null]]'), 'space-array');
+    is_deeply([$jq->run_query('{}', '{x:.a .b[0:1]}')],
+        JSON::PP->new->decode('[{"x":null}]'), 'space-object');
+    is_deeply([$jq->run_query('{}', '.a .b[0:1] == null')],
+        JSON::PP->new->decode('[true]'), 'space-compare');
+    is_deeply([$jq->run_query('{}', '[.a .b .c[0:1]]')],
+        JSON::PP->new->decode('[[null]]'), 'space-multi');
+    is_deeply([$jq->run_query('{"a":{"b":[1,2,3]}}', '[.a .b[1:3]]')],
+        JSON::PP->new->decode('[[[2,3]]]'), 'space-value');
+    is_deeply([$jq->run_query('{"a":2}', '[.a .b[0:empty]]')],
+        JSON::PP->new->decode('[[]]'), 'space-empty');
+    runtime_error('{"a":{"b":2}}', '[.a .b[0:1]]',
+        'Cannot slice number', 'space-error');
+    is_deeply([$jq->run_query('{"a":{"b":2}}', '[.a .b[0:1]?]')],
+        JSON::PP->new->decode('[[]]'), 'space-optional');
+    is_deeply([$jq->run_query('{"a":{"b c":[1,2]}}', '[.a ."b c"[0:1]]')],
+        JSON::PP->new->decode('[[[1]]]'), 'space-quoted');
+};
+
 done_testing;

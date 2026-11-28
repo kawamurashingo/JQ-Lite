@@ -16,6 +16,7 @@ sub _is_grouped_stream_operand {
     $raw =~ s/^\s+|\s+$//g;
     my $copy = JQ::Lite::Util::_strip_wrapping_parens($raw);
     return 0 if $copy eq $raw;
+    return 1 if $copy =~ /\Atry\s+\S/;
     my ($lhs, $rhs) =
         JQ::Lite::Util::_split_top_level_operator($copy, '//');
     return 1 if defined($lhs) && defined($rhs)
@@ -2103,6 +2104,9 @@ sub _evaluate_comparison_operand {
     # outer defaults or pipeline stages. Reuse the stream visitor to
     # preserve their outputs before evaluating the left operand.
     if (_is_grouped_stream_operand($expr)) {
+        # Keep try/catch binding in its existing filter dispatcher.
+        return $self->run_query(JQ::Lite::Util::_encode_json($context), $copy)
+            if $copy =~ /\Atry\s+\S/;
         my @values;
         JQ::Lite::Util::_emit_slice_bound_stream(
             $self, $context, $copy, sub { push @values, $_[0] }

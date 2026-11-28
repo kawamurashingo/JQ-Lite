@@ -4825,3 +4825,28 @@
 {"name":"v3-20261128-review951-grouped-strict-path-short-and","input":{"a":null,"b":2},"filter":"false and .a == (.b | .[0])","status":"compatible","expected":"ok"}
 {"name":"v3-20261128-review951-grouped-strict-path-select-error","input":{"a":null,"b":2},"filter":"select(false or .a == (.b | .[0]))","status":"compatible","expected":"runtime-error"}
 {"name":"v3-20261128-review951-grouped-strict-path-constructor","input":{"a":[0],"b":2},"filter":".a == (.b | [0])","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review932-index-try-space-indexed-array","input":{},"filter":"[.a.b[0]]","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review932-index-try-space-indexed-object","input":{},"filter":"{x:.a.b[0]}","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review932-index-try-space-indexed-null","input":{"a":null},"filter":"[.a.b[0]]","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review932-index-try-space-indexed-negative","input":{},"filter":"[.a.b[-1]]","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review932-index-try-space-indexed-multi","input":{"a":{"b":[[1,2]]}},"filter":"[.a.b[0][1]]","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review932-index-try-space-indexed-value","input":{"a":{"b":[7]}},"filter":"{x:.a.b[0]}","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review932-index-try-space-indexed-optional","input":{"a":{"b":2}},"filter":"[.a.b[0]?]","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review932-index-try-space-indexed-error","input":{"a":{"b":2}},"filter":"[.a.b[0]]","status":"compatible","expected":"runtime-error"}
+{"name":"v3-20261129-review932-index-try-space-try-or","input":{},"filter":"false or .a != (try .b)","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review932-index-try-space-try-select","input":{},"filter":"select(false or .a != (try .b))","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review932-index-try-space-try-and","input":{},"filter":"true and .a == (try .b)","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review932-index-try-space-try-left","input":{},"filter":"false or (try .a) != .b","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review932-index-try-space-try-empty","input":{"a":2,"b":3},"filter":"false or .a[0] == (try .b[0])","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review932-index-try-space-try-catch","input":{"a":7,"b":3},"filter":"false or .a == (try .b[0] catch 7)","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review932-index-try-space-try-multi","input":{"a":1,"b":[1,2]},"filter":"false or .a == (try .b[])","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review932-index-try-space-try-short","input":{"a":2,"b":3},"filter":"true or .a[0] == (try .b[0])","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review932-index-try-space-space-array","input":{},"filter":"[.a .b[0:1]]","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review932-index-try-space-space-object","input":{},"filter":"{x:.a .b[0:1]}","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review932-index-try-space-space-compare","input":{},"filter":".a .b[0:1] == null","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review932-index-try-space-space-multi","input":{},"filter":"[.a .b .c[0:1]]","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review932-index-try-space-space-value","input":{"a":{"b":[1,2,3]}},"filter":"[.a .b[1:3]]","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review932-index-try-space-space-empty","input":{"a":2},"filter":"[.a .b[0:empty]]","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review932-index-try-space-space-error","input":{"a":{"b":2}},"filter":"[.a .b[0:1]]","status":"compatible","expected":"runtime-error"}
+{"name":"v3-20261129-review932-index-try-space-space-optional","input":{"a":{"b":2}},"filter":"[.a .b[0:1]?]","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review932-index-try-space-space-quoted","input":{"a":{"b c":[1,2]}},"filter":"[.a .\"b c\"[0:1]]","status":"compatible","expected":"ok"}
