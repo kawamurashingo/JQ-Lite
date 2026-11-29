@@ -16,7 +16,7 @@ sub _is_grouped_stream_operand {
     $raw =~ s/^\s+|\s+$//g;
     my $copy = JQ::Lite::Util::_strip_wrapping_parens($raw);
     return 0 if $copy eq $raw;
-    return 1 if $copy =~ /\Atry\s+\S/;
+    return 1 if JQ::Lite::Util::_is_scoped_try_stream_operand($copy);
     my ($lhs, $rhs) =
         JQ::Lite::Util::_split_top_level_operator($copy, '//');
     return 1 if defined($lhs) && defined($rhs)
@@ -2104,18 +2104,6 @@ sub _evaluate_comparison_operand {
     # outer defaults or pipeline stages. Reuse the stream visitor to
     # preserve their outputs before evaluating the left operand.
     if (_is_grouped_stream_operand($expr)) {
-        # Delegate a bare try/catch, but leave outer stream operators
-        # to the visitor so fallback is not absorbed into the catch body.
-        if ($copy =~ /\Atry\s+\S/) {
-            my ($fallback) =
-                JQ::Lite::Util::_split_top_level_operator($copy, '//');
-            my @pipes = JQ::Lite::Util::_split_top_level_pipes($copy);
-            my @commas = JQ::Lite::Util::_split_top_level_commas($copy);
-            return $self->run_query(JQ::Lite::Util::_encode_json($context), $copy)
-                if !defined($fallback)
-                && @pipes == 1
-                && @commas == 1;
-        }
         my @values;
         JQ::Lite::Util::_emit_slice_bound_stream(
             $self, $context, $copy, sub { push @values, $_[0] }

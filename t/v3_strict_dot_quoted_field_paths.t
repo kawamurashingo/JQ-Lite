@@ -1865,4 +1865,73 @@ subtest 'grouped try keeps outer stream operators' => sub {
         JSON::PP->new->decode('[false,true]'), 'comma');
 };
 
+subtest 'grouped try preserves outer arithmetic, boolean and comparison operators' => sub {
+    is_deeply([$jq->run_query('{}',
+        '.a == (try .b catch 7 + 1)')],
+        JSON::PP->new->decode('[false]'), 'add-missing');
+    is_deeply([$jq->run_query('{"a":1}',
+        '.a == (try .b catch 7 + 1)')],
+        JSON::PP->new->decode('[true]'), 'add-present');
+    is_deeply([$jq->run_query('{"a":8,"b":2}',
+        '.a == (try .b[0] catch 7 + 1)')],
+        JSON::PP->new->decode('[true]'), 'add-caught');
+    is_deeply([$jq->run_query('{}',
+        'select(.a == (try .b catch 7 + 1))')],
+        JSON::PP->new->decode('[]'), 'add-select');
+    is_deeply([$jq->run_query('{"a":1}',
+        '(try .b catch 7 + 1) == .a')],
+        JSON::PP->new->decode('[true]'), 'add-left');
+    is_deeply([$jq->run_query('{}',
+        '.a == (try .b catch 7 or true)')],
+        JSON::PP->new->decode('[false]'), 'or-missing');
+    is_deeply([$jq->run_query('{"a":true}',
+        '.a == (try .b catch 7 or true)')],
+        JSON::PP->new->decode('[true]'), 'or-present');
+    is_deeply([$jq->run_query('{"a":false}',
+        '.a == (try .b catch 7 and true)')],
+        JSON::PP->new->decode('[true]'), 'and-false');
+    is_deeply([$jq->run_query('{"a":true,"b":2}',
+        '.a == (try .b[0] catch 7 and true)')],
+        JSON::PP->new->decode('[true]'), 'and-caught');
+    is_deeply([$jq->run_query('{}',
+        '.a == (try .b catch 7 == null)')],
+        JSON::PP->new->decode('[false]'), 'compare-missing');
+    is_deeply([$jq->run_query('{"a":true}',
+        '.a == (try .b catch 7 == null)')],
+        JSON::PP->new->decode('[true]'), 'compare-true');
+    is_deeply([$jq->run_query('{"a":false}',
+        '.a == (try .b catch 7 != null)')],
+        JSON::PP->new->decode('[true]'), 'compare-false');
+    is_deeply([$jq->run_query('{"a":true}',
+        '.a == (try .b catch 7 < 2)')],
+        JSON::PP->new->decode('[true]'), 'compare-order');
+    is_deeply([$jq->run_query('{"a":false,"b":2}',
+        '.a == (try .b[0] catch 7 == null)')],
+        JSON::PP->new->decode('[true]'), 'compare-caught');
+    is_deeply([$jq->run_query('{"a":true}',
+        '.a == (try .b catch 7 + 1 == 1)')],
+        JSON::PP->new->decode('[true]'), 'compare-add');
+    is_deeply([$jq->run_query('{"a":true}',
+        'false or .a == (try .b catch 7 == null)')],
+        JSON::PP->new->decode('[true]'), 'nested-boolean');
+    is_deeply([$jq->run_query('{"a":8,"b":2}',
+        '.a == (try .b[0] catch (7 + 1))')],
+        JSON::PP->new->decode('[true]'), 'handler-grouped');
+    is_deeply([$jq->run_query('{"a":"a or b + c == d","b":2}',
+        '.a == (try .b[0] catch "a or b + c == d")')],
+        JSON::PP->new->decode('[true]'), 'handler-quoted');
+    is_deeply([$jq->run_query('{"a":2,"b":3}',
+        'true or .a[0] == (try .b catch 7 == null)')],
+        JSON::PP->new->decode('[true]'), 'outer-boolean-short');
+    is_deeply([$jq->run_query('{"a":1,"b":2}',
+        '.a == (try .b[0] + 1)')],
+        JSON::PP->new->decode('[]'), 'empty-left');
+    is_deeply([$jq->run_query('{"a":2,"b":[1,2]}',
+        '.a == (try .b[] catch 7 + 1)')],
+        JSON::PP->new->decode('[true,false]'), 'multi');
+    is_deeply([$jq->run_query('{"a":8}',
+        '.a == (try .b catch 7 + 1 == 2 // 8)')],
+        JSON::PP->new->decode('[true]'), 'outer-fallback');
+};
+
 done_testing;
