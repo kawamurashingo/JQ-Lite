@@ -2104,9 +2104,18 @@ sub _evaluate_comparison_operand {
     # outer defaults or pipeline stages. Reuse the stream visitor to
     # preserve their outputs before evaluating the left operand.
     if (_is_grouped_stream_operand($expr)) {
-        # Keep try/catch binding in its existing filter dispatcher.
-        return $self->run_query(JQ::Lite::Util::_encode_json($context), $copy)
-            if $copy =~ /\Atry\s+\S/;
+        # Delegate a bare try/catch, but leave outer stream operators
+        # to the visitor so fallback is not absorbed into the catch body.
+        if ($copy =~ /\Atry\s+\S/) {
+            my ($fallback) =
+                JQ::Lite::Util::_split_top_level_operator($copy, '//');
+            my @pipes = JQ::Lite::Util::_split_top_level_pipes($copy);
+            my @commas = JQ::Lite::Util::_split_top_level_commas($copy);
+            return $self->run_query(JQ::Lite::Util::_encode_json($context), $copy)
+                if !defined($fallback)
+                && @pipes == 1
+                && @commas == 1;
+        }
         my @values;
         JQ::Lite::Util::_emit_slice_bound_stream(
             $self, $context, $copy, sub { push @values, $_[0] }
