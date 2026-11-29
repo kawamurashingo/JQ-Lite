@@ -1985,7 +1985,13 @@ sub _encoding_input_text {
 }
 
 sub _apply_base64 {
-    return encode_base64(_encoding_input_text($_[0], 0), '');
+    my ($value) = @_;
+    my $text = _encoding_input_text($value, 0);
+    # Scalar text is character data; structured JSON is already UTF-8
+    # bytes from _encode_json. Do not encode that branch twice.
+    $text = encode('UTF-8', $text)
+        unless ref($value) eq 'ARRAY' || ref($value) eq 'HASH';
+    return encode_base64($text, '');
 }
 
 sub _apply_base64d {

@@ -1934,4 +1934,49 @@ subtest 'grouped try preserves outer arithmetic, boolean and comparison operator
         JSON::PP->new->decode('[true]'), 'outer-fallback');
 };
 
+subtest 'grouped arithmetic comparison operands in boolean filters' => sub {
+    is_deeply([$jq->run_query('{}',
+        'false or .a != (.b + null)')],
+        JSON::PP->new->decode('[false]'), 'missing');
+    is_deeply([$jq->run_query('{}',
+        'select(false or .a != (.b + null))')],
+        JSON::PP->new->decode('[]'), 'select');
+    is_deeply([$jq->run_query('{"a":3,"b":2}',
+        'false or .a == (.b + 1)')],
+        JSON::PP->new->decode('[true]'), 'equal');
+    is_deeply([$jq->run_query('{"a":3,"b":2}',
+        'true and (.b + 1) == .a')],
+        JSON::PP->new->decode('[true]'), 'left');
+    is_deeply([$jq->run_query('{"a":"ab","b":"a"}',
+        'false or .a == (.b + "b")')],
+        JSON::PP->new->decode('[true]'), 'string');
+    is_deeply([$jq->run_query('{"a":3,"b":5}',
+        'true and .a == (.b - 2)')],
+        JSON::PP->new->decode('[true]'), 'subtract');
+    is_deeply([$jq->run_query('{"a":6,"b":2}',
+        'false or .a == (.b * 3)')],
+        JSON::PP->new->decode('[true]'), 'multiply');
+    is_deeply([$jq->run_query('{"a":3,"b":6}',
+        'false or .a == (.b / 2)')],
+        JSON::PP->new->decode('[true]'), 'divide');
+    is_deeply([$jq->run_query('{"a":1,"b":7}',
+        'true and .a == (.b % 3)')],
+        JSON::PP->new->decode('[true]'), 'modulo');
+    is_deeply([$jq->run_query('{}',
+        'false or .a != (empty + 1)')],
+        JSON::PP->new->decode('[]'), 'empty');
+    is_deeply([$jq->run_query('{"a":2,"b":[1,2]}',
+        'false or .a == (.b[] + 1)')],
+        JSON::PP->new->decode('[true,false]'), 'multi');
+    is_deeply([$jq->run_query('{"b":1}',
+        'true or .a == (.b / 0)')],
+        JSON::PP->new->decode('[true]'), 'short');
+    is_deeply([$jq->run_query('{"b":1}',
+        'false and .a == (.b / 0)')],
+        JSON::PP->new->decode('[false]'), 'shortand');
+    is_deeply([$jq->run_query('{"a":7,"b":1}',
+        'false or .a == (.b + 2 * 3)')],
+        JSON::PP->new->decode('[true]'), 'precedence');
+};
+
 done_testing;
