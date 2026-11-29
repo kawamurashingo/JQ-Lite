@@ -4825,3 +4825,63 @@
 {"name":"v3-20261128-review951-grouped-strict-path-short-and","input":{"a":null,"b":2},"filter":"false and .a == (.b | .[0])","status":"compatible","expected":"ok"}
 {"name":"v3-20261128-review951-grouped-strict-path-select-error","input":{"a":null,"b":2},"filter":"select(false or .a == (.b | .[0]))","status":"compatible","expected":"runtime-error"}
 {"name":"v3-20261128-review951-grouped-strict-path-constructor","input":{"a":[0],"b":2},"filter":".a == (.b | [0])","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review932-index-try-space-indexed-array","input":{},"filter":"[.a.b[0]]","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review932-index-try-space-indexed-object","input":{},"filter":"{x:.a.b[0]}","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review932-index-try-space-indexed-null","input":{"a":null},"filter":"[.a.b[0]]","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review932-index-try-space-indexed-negative","input":{},"filter":"[.a.b[-1]]","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review932-index-try-space-indexed-multi","input":{"a":{"b":[[1,2]]}},"filter":"[.a.b[0][1]]","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review932-index-try-space-indexed-value","input":{"a":{"b":[7]}},"filter":"{x:.a.b[0]}","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review932-index-try-space-indexed-optional","input":{"a":{"b":2}},"filter":"[.a.b[0]?]","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review932-index-try-space-indexed-error","input":{"a":{"b":2}},"filter":"[.a.b[0]]","status":"compatible","expected":"runtime-error"}
+{"name":"v3-20261129-review932-index-try-space-try-or","input":{},"filter":"false or .a != (try .b)","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review932-index-try-space-try-select","input":{},"filter":"select(false or .a != (try .b))","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review932-index-try-space-try-and","input":{},"filter":"true and .a == (try .b)","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review932-index-try-space-try-left","input":{},"filter":"false or (try .a) != .b","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review932-index-try-space-try-empty","input":{"a":2,"b":3},"filter":"false or .a[0] == (try .b[0])","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review932-index-try-space-try-catch","input":{"a":7,"b":3},"filter":"false or .a == (try .b[0] catch 7)","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review932-index-try-space-try-multi","input":{"a":1,"b":[1,2]},"filter":"false or .a == (try .b[])","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review932-index-try-space-try-short","input":{"a":2,"b":3},"filter":"true or .a[0] == (try .b[0])","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review932-index-try-space-space-array","input":{},"filter":"[.a .b[0:1]]","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review932-index-try-space-space-object","input":{},"filter":"{x:.a .b[0:1]}","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review932-index-try-space-space-compare","input":{},"filter":".a .b[0:1] == null","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review932-index-try-space-space-multi","input":{},"filter":"[.a .b .c[0:1]]","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review932-index-try-space-space-value","input":{"a":{"b":[1,2,3]}},"filter":"[.a .b[1:3]]","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review932-index-try-space-space-empty","input":{"a":2},"filter":"[.a .b[0:empty]]","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review932-index-try-space-space-error","input":{"a":{"b":2}},"filter":"[.a .b[0:1]]","status":"compatible","expected":"runtime-error"}
+{"name":"v3-20261129-review932-index-try-space-space-optional","input":{"a":{"b":2}},"filter":"[.a .b[0:1]?]","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review932-index-try-space-space-quoted","input":{"a":{"b c":[1,2]}},"filter":"[.a .\"b c\"[0:1]]","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review952-grouped-try-missing","input":{},"filter":".a == (try .b[0] catch 7 // 8)","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review952-grouped-try-select","input":{},"filter":"select(.a == (try .b[0] catch 7 // 8))","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review952-grouped-try-fallback","input":{"a":8},"filter":".a == (try .b[0] catch 7 // 8)","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review952-grouped-try-caught","input":{"a":7,"b":2},"filter":".a == (try .b[0] catch 7 // 8)","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review952-grouped-try-caught-not-fallback","input":{"a":8,"b":2},"filter":".a == (try .b[0] catch 7 // 8)","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review952-grouped-try-inner","input":{"a":7,"b":2},"filter":".a == (try .b[0] catch (null // 7))","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review952-grouped-try-bare-null","input":{"a":8,"b":null},"filter":".a == (try .b[0] // 8)","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review952-grouped-try-bare-error","input":{"a":8,"b":2},"filter":".a == (try .b[0] // 8)","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review952-grouped-try-zero","input":{"a":0,"b":[0]},"filter":".a == (try .b[0] catch 7 // 8)","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review952-grouped-try-false","input":{"a":8,"b":[false]},"filter":".a == (try .b[0] catch 7 // 8)","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review952-grouped-try-nested-or","input":{"a":8},"filter":"false or .a == (try .b[0] catch 7 // 8)","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review952-grouped-try-pipeline","input":{"a":8},"filter":".a == (try .b[0] catch 7 | . // 8)","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review952-grouped-try-comma","input":{"a":8},"filter":".a == (try .b[0] catch 7, 8)","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review952-try-precedence-add-missing","input":{},"filter":".a == (try .b catch 7 + 1)","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review952-try-precedence-add-present","input":{"a":1},"filter":".a == (try .b catch 7 + 1)","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review952-try-precedence-add-caught","input":{"a":8,"b":2},"filter":".a == (try .b[0] catch 7 + 1)","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review952-try-precedence-add-select","input":{},"filter":"select(.a == (try .b catch 7 + 1))","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review952-try-precedence-add-left","input":{"a":1},"filter":"(try .b catch 7 + 1) == .a","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review952-try-precedence-or-missing","input":{},"filter":".a == (try .b catch 7 or true)","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review952-try-precedence-or-present","input":{"a":true},"filter":".a == (try .b catch 7 or true)","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review952-try-precedence-and-false","input":{"a":false},"filter":".a == (try .b catch 7 and true)","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review952-try-precedence-and-caught","input":{"a":true,"b":2},"filter":".a == (try .b[0] catch 7 and true)","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review952-try-precedence-compare-missing","input":{},"filter":".a == (try .b catch 7 == null)","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review952-try-precedence-compare-true","input":{"a":true},"filter":".a == (try .b catch 7 == null)","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review952-try-precedence-compare-false","input":{"a":false},"filter":".a == (try .b catch 7 != null)","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review952-try-precedence-compare-order","input":{"a":true},"filter":".a == (try .b catch 7 < 2)","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review952-try-precedence-compare-caught","input":{"a":false,"b":2},"filter":".a == (try .b[0] catch 7 == null)","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review952-try-precedence-compare-add","input":{"a":true},"filter":".a == (try .b catch 7 + 1 == 1)","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review952-try-precedence-nested-boolean","input":{"a":true},"filter":"false or .a == (try .b catch 7 == null)","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review952-try-precedence-handler-grouped","input":{"a":8,"b":2},"filter":".a == (try .b[0] catch (7 + 1))","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review952-try-precedence-handler-quoted","input":{"a":"a or b + c == d","b":2},"filter":".a == (try .b[0] catch \"a or b + c == d\")","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review952-try-precedence-outer-boolean-short","input":{"a":2,"b":3},"filter":"true or .a[0] == (try .b catch 7 == null)","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review952-try-precedence-empty-left","input":{"a":1,"b":2},"filter":".a == (try .b[0] + 1)","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review952-try-precedence-multi","input":{"a":2,"b":[1,2]},"filter":".a == (try .b[] catch 7 + 1)","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review952-try-precedence-outer-fallback","input":{"a":8},"filter":".a == (try .b catch 7 + 1 == 2 // 8)","status":"compatible","expected":"ok"}

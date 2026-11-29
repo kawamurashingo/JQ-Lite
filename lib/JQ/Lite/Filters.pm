@@ -16,6 +16,7 @@ sub _is_grouped_stream_operand {
     $raw =~ s/^\s+|\s+$//g;
     my $copy = JQ::Lite::Util::_strip_wrapping_parens($raw);
     return 0 if $copy eq $raw;
+    return 1 if JQ::Lite::Util::_is_scoped_try_stream_operand($copy);
     my ($lhs, $rhs) =
         JQ::Lite::Util::_split_top_level_operator($copy, '//');
     return 1 if defined($lhs) && defined($rhs)

@@ -347,7 +347,7 @@ sub _split_top_level_operator {
 }
 
 sub _split_top_level_comparison {
-    my ($text) = @_;
+    my ($text, $allow_try) = @_;
     return unless defined $text && $text =~ /(?:==|!=|[<>])/;
 
     my (@stack, $quote, $escape, @comparison);
@@ -373,7 +373,8 @@ sub _split_top_level_comparison {
         # if/try expressions without rejecting valid computed bounds.
         if (!@comparison
             && ($i == 0 || $previous !~ /[\w.]/)
-            && $tail =~ /^(?:if|then|elif|else|end|try|catch)\b/)
+            && $tail =~ /^(?:if|then|elif|else|end|try|catch)\b/
+            && (!$allow_try || $tail !~ /^(?:try|catch)\b/))
         {
             $top_level_control_flow = 1;
         }
@@ -873,8 +874,8 @@ sub _strict_v3_literal_path_steps {
     my $steps = _parse_v3_literal_iterator_path($path);
     return $steps if $steps;
     return undef unless defined($path)
-        && $path =~ /\A\.([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)\z/;
-    return [ map { ['field', $_] } split /\./, $1 ];
+        && $path =~ /\A\.([A-Za-z_]\w*(?:\s*\.[A-Za-z_]\w*)*)\z/;
+    return [ map { ['field', $_] } split /\s*\./, $1 ];
 }
 
 sub _evaluate_value_expression {
@@ -1066,6 +1067,17 @@ sub _evaluate_value_expression {
                 }
                 return (\@values, 1);
             }
+        }
+    }
+
+    # Complete named/index paths preserve missing intermediate fields.
+    # Keep iterators and legacy field-only array projection on their
+    # existing routes. Only audited field/index steps enter this visitor.
+    if ($copy =~ /\A\.[A-Za-z_]\w*(?:\s*\.[A-Za-z_]\w*)+\s*\[/) {
+        my $steps = _parse_v3_literal_iterator_path($copy);
+        if ($steps && !grep { $_->[0] ne 'field' && $_->[0] ne 'index' } @$steps) {
+            my @values = _traverse_v3_field_iterator($context, $copy, $steps);
+            return (\@values, 1);
         }
     }
 
@@ -1736,6 +1748,21 @@ sub _emit_slice_bound_boolean_chain {
     });
 }
 
+# Only extend grouped-try dispatch to operators handled by the existing
+# stream visitor. Leave other arithmetic and ungrouped conditionals on
+# their previous routes rather than introducing another expression parser.
+sub _is_scoped_try_stream_operand {
+    my ($copy) = @_;
+    return 0 unless $copy =~ /\Atry\s+\S/;
+    for my $operator ('-', '*', '/', '%') {
+        next if index($copy, $operator) < 0;
+        my ($lhs) = _split_top_level_operator($copy, $operator);
+        return 0 if defined $lhs;
+    }
+    my @conditional = _split_top_level_keyword($copy, 'if');
+    return @conditional == 1;
+}
+
 sub _emit_slice_bound_stream {
     my ($self, $context, $expr, $emit) = @_;
     my $copy = _strip_wrapping_parens($expr);
@@ -1892,8 +1919,23 @@ sub _emit_slice_bound_stream {
 
     # Comparison consumes complete arithmetic operands. Do not split '+'
     # inside (1+1 == 2) and attempt 1 + (1 == 2).
-    my (undef, $comparison) = _split_top_level_comparison($copy);
+    my $scoped_try = _is_scoped_try_stream_operand($copy);
+    my ($compare_lhs, $comparison, $compare_rhs) =
+        _split_top_level_comparison($copy, $scoped_try);
     if (defined $comparison) {
+        # A leading try is a term here, not the owner of an outer
+        # comparison. Reuse the visitor for both operands so the
+        # actual try/catch is reached only after outer operators.
+        if ($scoped_try) {
+            _emit_slice_bound_stream($self, $context, $compare_rhs, sub {
+                my $right = $_[0];
+                _emit_slice_bound_stream($self, $context, $compare_lhs, sub {
+                    $emit->(_compare_values($_[0], $comparison, $right)
+                        ? JSON::PP::true : JSON::PP::false);
+                });
+            });
+            return;
+        }
         my ($values, $ok) = _evaluate_value_expression($self, $context, $copy);
         if ($ok) {
             $emit->($_) for @$values;
@@ -1936,6 +1978,13 @@ sub _emit_slice_bound_stream {
                 $emit->(_apply_addition($_[0], $right));
             });
         });
+        return;
+    }
+
+    # Only now delegate the remaining try/catch term. Parenthesized
+    # handler expressions remain opaque to the outer operator splitters.
+    if ($scoped_try) {
+        $emit->($_) for $self->run_query(_encode_json($context), $copy);
         return;
     }
 
