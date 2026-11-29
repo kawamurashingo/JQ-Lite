@@ -4850,3 +4850,16 @@
 {"name":"v3-20261129-review932-index-try-space-space-error","input":{"a":{"b":2}},"filter":"[.a .b[0:1]]","status":"compatible","expected":"runtime-error"}
 {"name":"v3-20261129-review932-index-try-space-space-optional","input":{"a":{"b":2}},"filter":"[.a .b[0:1]?]","status":"compatible","expected":"ok"}
 {"name":"v3-20261129-review932-index-try-space-space-quoted","input":{"a":{"b c":[1,2]}},"filter":"[.a .\"b c\"[0:1]]","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review952-grouped-try-missing","input":{},"filter":".a == (try .b[0] catch 7 // 8)","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review952-grouped-try-select","input":{},"filter":"select(.a == (try .b[0] catch 7 // 8))","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review952-grouped-try-fallback","input":{"a":8},"filter":".a == (try .b[0] catch 7 // 8)","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review952-grouped-try-caught","input":{"a":7,"b":2},"filter":".a == (try .b[0] catch 7 // 8)","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review952-grouped-try-caught-not-fallback","input":{"a":8,"b":2},"filter":".a == (try .b[0] catch 7 // 8)","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review952-grouped-try-inner","input":{"a":7,"b":2},"filter":".a == (try .b[0] catch (null // 7))","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review952-grouped-try-bare-null","input":{"a":8,"b":null},"filter":".a == (try .b[0] // 8)","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review952-grouped-try-bare-error","input":{"a":8,"b":2},"filter":".a == (try .b[0] // 8)","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review952-grouped-try-zero","input":{"a":0,"b":[0]},"filter":".a == (try .b[0] catch 7 // 8)","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review952-grouped-try-false","input":{"a":8,"b":[false]},"filter":".a == (try .b[0] catch 7 // 8)","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review952-grouped-try-nested-or","input":{"a":8},"filter":"false or .a == (try .b[0] catch 7 // 8)","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review952-grouped-try-pipeline","input":{"a":8},"filter":".a == (try .b[0] catch 7 | . // 8)","status":"compatible","expected":"ok"}
+{"name":"v3-20261129-review952-grouped-try-comma","input":{"a":8},"filter":".a == (try .b[0] catch 7, 8)","status":"compatible","expected":"ok"}
