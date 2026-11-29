@@ -1823,4 +1823,46 @@ subtest 'indexed nulls, grouped try and spaced slice sources' => sub {
         JSON::PP->new->decode('[[[1]]]'), 'space-quoted');
 };
 
+subtest 'grouped try keeps outer stream operators' => sub {
+    is_deeply([$jq->run_query('{}',
+        '.a == (try .b[0] catch 7 // 8)')],
+        JSON::PP->new->decode('[false]'), 'missing');
+    is_deeply([$jq->run_query('{}',
+        'select(.a == (try .b[0] catch 7 // 8))')],
+        JSON::PP->new->decode('[]'), 'select');
+    is_deeply([$jq->run_query('{"a":8}',
+        '.a == (try .b[0] catch 7 // 8)')],
+        JSON::PP->new->decode('[true]'), 'fallback');
+    is_deeply([$jq->run_query('{"a":7,"b":2}',
+        '.a == (try .b[0] catch 7 // 8)')],
+        JSON::PP->new->decode('[true]'), 'caught');
+    is_deeply([$jq->run_query('{"a":8,"b":2}',
+        '.a == (try .b[0] catch 7 // 8)')],
+        JSON::PP->new->decode('[false]'), 'caught-not-fallback');
+    is_deeply([$jq->run_query('{"a":7,"b":2}',
+        '.a == (try .b[0] catch (null // 7))')],
+        JSON::PP->new->decode('[true]'), 'inner');
+    is_deeply([$jq->run_query('{"a":8,"b":null}',
+        '.a == (try .b[0] // 8)')],
+        JSON::PP->new->decode('[true]'), 'bare-null');
+    is_deeply([$jq->run_query('{"a":8,"b":2}',
+        '.a == (try .b[0] // 8)')],
+        JSON::PP->new->decode('[true]'), 'bare-error');
+    is_deeply([$jq->run_query('{"a":0,"b":[0]}',
+        '.a == (try .b[0] catch 7 // 8)')],
+        JSON::PP->new->decode('[true]'), 'zero');
+    is_deeply([$jq->run_query('{"a":8,"b":[false]}',
+        '.a == (try .b[0] catch 7 // 8)')],
+        JSON::PP->new->decode('[true]'), 'false');
+    is_deeply([$jq->run_query('{"a":8}',
+        'false or .a == (try .b[0] catch 7 // 8)')],
+        JSON::PP->new->decode('[true]'), 'nested-or');
+    is_deeply([$jq->run_query('{"a":8}',
+        '.a == (try .b[0] catch 7 | . // 8)')],
+        JSON::PP->new->decode('[true]'), 'pipeline');
+    is_deeply([$jq->run_query('{"a":8}',
+        '.a == (try .b[0] catch 7, 8)')],
+        JSON::PP->new->decode('[false,true]'), 'comma');
+};
+
 done_testing;
