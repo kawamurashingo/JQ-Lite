@@ -4911,3 +4911,15 @@
 {"name":"v3-20261130-review932-utf8-base64-latin-x-roundtrip","input":"w6l4","filter":"@base64d | @base64","status":"compatible","expected":"ok"}
 {"name":"v3-20261130-review932-utf8-base64-object-encode","input":{"word":"\u65e5\u672c\u8a9e"},"filter":"@base64","status":"compatible","expected":"ok"}
 {"name":"v3-20261130-review932-utf8-base64-array-encode","input":["\u00e9","\ud83d\ude00"],"filter":"@base64","status":"compatible","expected":"ok"}
+{"name":"v3-20261203-review953-associativity-null-left-assoc","input":1,"filter":". == (2 + null - 1)","status":"compatible","expected":"ok"}
+{"name":"v3-20261203-review953-associativity-floating-left-assoc","input":1,"filter":". == (1e30 + -1e30 + 1)","status":"compatible","expected":"ok"}
+{"name":"v3-20261203-review953-associativity-mixed-additive","input":5,"filter":"false or . == (10 - 3 + 2 - 4)","status":"compatible","expected":"ok"}
+{"name":"v3-20261203-review953-associativity-multiplicative-precedence","input":10,"filter":". == (2 + 4 * 3 - 4)","status":"compatible","expected":"ok"}
+{"name":"v3-20261203-review953-associativity-parenthesized-right","input":5,"filter":". == (10 - (3 + 2))","status":"compatible","expected":"ok"}
+{"name":"v3-20261203-review953-associativity-negative-right","input":2,"filter":". == (1 - -1)","status":"compatible","expected":"ok"}
+{"name":"v3-20261203-review953-associativity-negative-exponent","input":2,"filter":". == (1e-2 + 1.99)","status":"compatible","expected":"ok"}
+{"name":"v3-20261203-review953-associativity-multi-left","input":1,"filter":". == ((1,2) + 1 - 1)","status":"compatible","expected":"ok"}
+{"name":"v3-20261203-review953-associativity-right-major-product","input":2,"filter":". == ((1,2) + (1,2) - 1)","status":"compatible","expected":"ok"}
+{"name":"v3-20261203-review953-associativity-empty-left","input":1,"filter":". == (empty + 2 - 1)","status":"compatible","expected":"ok"}
+{"name":"v3-20261203-review953-associativity-quoted-minus","input":{"a-b":2},"filter":"false or .\"a-b\" == (.\"a-b\" + 1 - 1)","status":"compatible","expected":"ok"}
+{"name":"v3-20261203-review953-associativity-short-circuit","input":1,"filter":"true or . == (2 + null - \"x\")","status":"compatible","expected":"ok"}
