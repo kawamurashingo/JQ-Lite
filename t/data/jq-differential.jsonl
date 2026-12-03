@@ -4885,3 +4885,41 @@
 {"name":"v3-20261130-review952-try-precedence-empty-left","input":{"a":1,"b":2},"filter":".a == (try .b[0] + 1)","status":"compatible","expected":"ok"}
 {"name":"v3-20261130-review952-try-precedence-multi","input":{"a":2,"b":[1,2]},"filter":".a == (try .b[] catch 7 + 1)","status":"compatible","expected":"ok"}
 {"name":"v3-20261130-review952-try-precedence-outer-fallback","input":{"a":8},"filter":".a == (try .b catch 7 + 1 == 2 // 8)","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review932-arithmetic-missing","input":{},"filter":"false or .a != (.b + null)","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review932-arithmetic-select","input":{},"filter":"select(false or .a != (.b + null))","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review932-arithmetic-equal","input":{"a":3,"b":2},"filter":"false or .a == (.b + 1)","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review932-arithmetic-left","input":{"a":3,"b":2},"filter":"true and (.b + 1) == .a","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review932-arithmetic-string","input":{"a":"ab","b":"a"},"filter":"false or .a == (.b + \"b\")","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review932-arithmetic-subtract","input":{"a":3,"b":5},"filter":"true and .a == (.b - 2)","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review932-arithmetic-multiply","input":{"a":6,"b":2},"filter":"false or .a == (.b * 3)","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review932-arithmetic-divide","input":{"a":3,"b":6},"filter":"false or .a == (.b / 2)","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review932-arithmetic-modulo","input":{"a":1,"b":7},"filter":"true and .a == (.b % 3)","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review932-arithmetic-empty","input":{},"filter":"false or .a != (empty + 1)","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review932-arithmetic-multi","input":{"a":2,"b":[1,2]},"filter":"false or .a == (.b[] + 1)","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review932-arithmetic-short","input":{"b":1},"filter":"true or .a == (.b / 0)","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review932-arithmetic-shortand","input":{"b":1},"filter":"false and .a == (.b / 0)","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review932-arithmetic-precedence","input":{"a":7,"b":1},"filter":"false or .a == (.b + 2 * 3)","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review932-utf8-base64-japanese-encode","input":"\u65e5\u672c\u8a9e","filter":"@base64","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review932-utf8-base64-japanese-roundtrip","input":"5pel5pys6Kqe","filter":"@base64d | @base64","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review932-utf8-base64-latin-encode","input":"\u00e9","filter":"@base64","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review932-utf8-base64-latin-roundtrip","input":"w6k=","filter":"@base64d | @base64","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review932-utf8-base64-emoji-encode","input":"\ud83d\ude00","filter":"@base64","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review932-utf8-base64-emoji-roundtrip","input":"8J+YgA==","filter":"@base64d | @base64","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review932-utf8-base64-japanese-x-encode","input":"\u65e5\u672cx","filter":"@base64","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review932-utf8-base64-japanese-x-roundtrip","input":"5pel5pyseA==","filter":"@base64d | @base64","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review932-utf8-base64-latin-x-encode","input":"\u00e9x","filter":"@base64","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review932-utf8-base64-latin-x-roundtrip","input":"w6l4","filter":"@base64d | @base64","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review932-utf8-base64-object-encode","input":{"word":"\u65e5\u672c\u8a9e"},"filter":"@base64","status":"compatible","expected":"ok"}
+{"name":"v3-20261130-review932-utf8-base64-array-encode","input":["\u00e9","\ud83d\ude00"],"filter":"@base64","status":"compatible","expected":"ok"}
+{"name":"v3-20261203-review953-associativity-null-left-assoc","input":1,"filter":". == (2 + null - 1)","status":"compatible","expected":"ok"}
+{"name":"v3-20261203-review953-associativity-floating-left-assoc","input":1,"filter":". == (1e30 + -1e30 + 1)","status":"compatible","expected":"ok"}
+{"name":"v3-20261203-review953-associativity-mixed-additive","input":5,"filter":"false or . == (10 - 3 + 2 - 4)","status":"compatible","expected":"ok"}
+{"name":"v3-20261203-review953-associativity-multiplicative-precedence","input":10,"filter":". == (2 + 4 * 3 - 4)","status":"compatible","expected":"ok"}
+{"name":"v3-20261203-review953-associativity-parenthesized-right","input":5,"filter":". == (10 - (3 + 2))","status":"compatible","expected":"ok"}
+{"name":"v3-20261203-review953-associativity-negative-right","input":2,"filter":". == (1 - -1)","status":"compatible","expected":"ok"}
+{"name":"v3-20261203-review953-associativity-negative-exponent","input":2,"filter":". == (1e-2 + 1.99)","status":"compatible","expected":"ok"}
+{"name":"v3-20261203-review953-associativity-multi-left","input":1,"filter":". == ((1,2) + 1 - 1)","status":"compatible","expected":"ok"}
+{"name":"v3-20261203-review953-associativity-right-major-product","input":2,"filter":". == ((1,2) + (1,2) - 1)","status":"compatible","expected":"ok"}
+{"name":"v3-20261203-review953-associativity-empty-left","input":1,"filter":". == (empty + 2 - 1)","status":"compatible","expected":"ok"}
+{"name":"v3-20261203-review953-associativity-quoted-minus","input":{"a-b":2},"filter":"false or .\"a-b\" == (.\"a-b\" + 1 - 1)","status":"compatible","expected":"ok"}
+{"name":"v3-20261203-review953-associativity-short-circuit","input":1,"filter":"true or . == (2 + null - \"x\")","status":"compatible","expected":"ok"}

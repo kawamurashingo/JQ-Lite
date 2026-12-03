@@ -1934,4 +1934,89 @@ subtest 'grouped try preserves outer arithmetic, boolean and comparison operator
         JSON::PP->new->decode('[true]'), 'outer-fallback');
 };
 
+subtest 'grouped arithmetic comparison operands in boolean filters' => sub {
+    is_deeply([$jq->run_query('{}',
+        'false or .a != (.b + null)')],
+        JSON::PP->new->decode('[false]'), 'missing');
+    is_deeply([$jq->run_query('{}',
+        'select(false or .a != (.b + null))')],
+        JSON::PP->new->decode('[]'), 'select');
+    is_deeply([$jq->run_query('{"a":3,"b":2}',
+        'false or .a == (.b + 1)')],
+        JSON::PP->new->decode('[true]'), 'equal');
+    is_deeply([$jq->run_query('{"a":3,"b":2}',
+        'true and (.b + 1) == .a')],
+        JSON::PP->new->decode('[true]'), 'left');
+    is_deeply([$jq->run_query('{"a":"ab","b":"a"}',
+        'false or .a == (.b + "b")')],
+        JSON::PP->new->decode('[true]'), 'string');
+    is_deeply([$jq->run_query('{"a":3,"b":5}',
+        'true and .a == (.b - 2)')],
+        JSON::PP->new->decode('[true]'), 'subtract');
+    is_deeply([$jq->run_query('{"a":6,"b":2}',
+        'false or .a == (.b * 3)')],
+        JSON::PP->new->decode('[true]'), 'multiply');
+    is_deeply([$jq->run_query('{"a":3,"b":6}',
+        'false or .a == (.b / 2)')],
+        JSON::PP->new->decode('[true]'), 'divide');
+    is_deeply([$jq->run_query('{"a":1,"b":7}',
+        'true and .a == (.b % 3)')],
+        JSON::PP->new->decode('[true]'), 'modulo');
+    is_deeply([$jq->run_query('{}',
+        'false or .a != (empty + 1)')],
+        JSON::PP->new->decode('[]'), 'empty');
+    is_deeply([$jq->run_query('{"a":2,"b":[1,2]}',
+        'false or .a == (.b[] + 1)')],
+        JSON::PP->new->decode('[true,false]'), 'multi');
+    is_deeply([$jq->run_query('{"b":1}',
+        'true or .a == (.b / 0)')],
+        JSON::PP->new->decode('[true]'), 'short');
+    is_deeply([$jq->run_query('{"b":1}',
+        'false and .a == (.b / 0)')],
+        JSON::PP->new->decode('[false]'), 'shortand');
+    is_deeply([$jq->run_query('{"a":7,"b":1}',
+        'false or .a == (.b + 2 * 3)')],
+        JSON::PP->new->decode('[true]'), 'precedence');
+};
+
+
+subtest 'stream arithmetic retains left associativity' => sub {
+    is_deeply([$jq->run_query('1',
+        '. == (2 + null - 1)')],
+        JSON::PP->new->decode('[true]'), 'null-left-assoc');
+    is_deeply([$jq->run_query('1',
+        '. == (1e30 + -1e30 + 1)')],
+        JSON::PP->new->decode('[true]'), 'floating-left-assoc');
+    is_deeply([$jq->run_query('5',
+        'false or . == (10 - 3 + 2 - 4)')],
+        JSON::PP->new->decode('[true]'), 'mixed-additive');
+    is_deeply([$jq->run_query('10',
+        '. == (2 + 4 * 3 - 4)')],
+        JSON::PP->new->decode('[true]'), 'multiplicative-precedence');
+    is_deeply([$jq->run_query('5',
+        '. == (10 - (3 + 2))')],
+        JSON::PP->new->decode('[true]'), 'parenthesized-right');
+    is_deeply([$jq->run_query('2',
+        '. == (1 - -1)')],
+        JSON::PP->new->decode('[true]'), 'negative-right');
+    is_deeply([$jq->run_query('2',
+        '. == (1e-2 + 1.99)')],
+        JSON::PP->new->decode('[true]'), 'negative-exponent');
+    is_deeply([$jq->run_query('1',
+        '. == ((1,2) + 1 - 1)')],
+        JSON::PP->new->decode('[true,false]'), 'multi-left');
+    is_deeply([$jq->run_query('2',
+        '. == ((1,2) + (1,2) - 1)')],
+        JSON::PP->new->decode('[false,true,true,false]'), 'right-major-product');
+    is_deeply([$jq->run_query('1',
+        '. == (empty + 2 - 1)')],
+        JSON::PP->new->decode('[]'), 'empty-left');
+    is_deeply([$jq->run_query('{"a-b":2}',
+        'false or ."a-b" == (."a-b" + 1 - 1)')],
+        JSON::PP->new->decode('[true]'), 'quoted-minus');
+    is_deeply([$jq->run_query('1',
+        'true or . == (2 + null - "x")')],
+        JSON::PP->new->decode('[true]'), 'short-circuit');
+};
+
 done_testing;

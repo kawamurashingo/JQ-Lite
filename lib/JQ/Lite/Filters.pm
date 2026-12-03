@@ -22,7 +22,18 @@ sub _is_grouped_stream_operand {
     return 1 if defined($lhs) && defined($rhs)
         && $lhs =~ /\S/ && $rhs =~ /\S/;
     my @stages = JQ::Lite::Util::_split_top_level_pipes($copy);
-    return @stages > 1 && !grep { !/\S/ } @stages;
+    return 1 if @stages > 1 && !grep { !/\S/ } @stages;
+
+    # Grouped arithmetic is a filter operand too, not a literal string.
+    # Reuse the quote/bracket-aware splitters rather than interpreting
+    # signs in numeric literals or operators inside quoted field names.
+    for my $operator ('+', '-', '*', '/', '%') {
+        my ($left, $right) =
+            JQ::Lite::Util::_split_top_level_operator($copy, $operator);
+        return 1 if defined($left) && defined($right)
+            && $left =~ /\S/ && $right =~ /\S/;
+    }
+    return 0;
 }
 
 sub _has_streaming_comparison {

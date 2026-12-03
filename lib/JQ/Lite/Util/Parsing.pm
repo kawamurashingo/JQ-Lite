@@ -277,10 +277,11 @@ sub _split_top_level_commas {
 }
 
 sub _split_top_level_operator {
-    my ($text, $operator) = @_;
+    my ($text, $operator, $rightmost_additive) = @_;
 
     return unless defined $text && defined $operator && length($operator);
 
+    my @split;
     my @stack;
     my $string;
     my $escape = 0;
@@ -323,6 +324,22 @@ sub _split_top_level_operator {
             next;
         }
 
+        # Only the stream arithmetic caller requests the rightmost
+        # binary operator at the shared additive precedence level.
+        if ($rightmost_additive) {
+            next if @stack || ($char ne '+' && $char ne '-');
+            my $prefix = substr($text, 0, $i);
+            my $suffix = substr($text, $i + 1);
+            next unless $prefix =~ /\S/ && $suffix =~ /\S/;
+            next if $suffix =~ /\A=/;
+            next if $prefix =~ /[+\-*\/%<>=!,|:]\s*\z/;
+            next if $prefix =~ /(?:\A|\s)(?:try|catch|then|elif|else)\s+\z/;
+            next if $prefix =~ /(?:\A|[\s+*\/%(-])\d+(?:\.\d+)?[eE]\z/
+                && $suffix =~ /\A\d/;
+            @split = ($prefix, $suffix, $char);
+            next;
+        }
+
         next if substr($text, $i, length($operator)) ne $operator;
 
         if (!@stack) {
@@ -343,6 +360,7 @@ sub _split_top_level_operator {
         }
     }
 
+    return @split if $rightmost_additive;
     return;
 }
 
@@ -1967,15 +1985,22 @@ sub _emit_slice_bound_stream {
         return;
     }
 
-    my ($lhs, $rhs) = _split_top_level_operator($copy, '+');
-    if (defined($lhs) && defined($rhs) && $lhs =~ /\S/ && $rhs =~ /\S/) {
-        # jq evaluates the right operand first, and produces its
-        # right-major product. Emit results before visiting the next
-        # right-hand value so downstream errors retain jq precedence.
+    my ($lhs, $rhs, $additive) =
+        _split_top_level_operator($copy, '+', 1);
+    if (defined $additive) {
+        # Split at the last binary + or - to preserve left associativity
+        # while visiting each operand stream in jq's right-major order.
         _emit_slice_bound_stream($self, $context, $rhs, sub {
             my $right = $_[0];
             _emit_slice_bound_stream($self, $context, $lhs, sub {
-                $emit->(_apply_addition($_[0], $right));
+                if ($additive eq '+') {
+                    $emit->(_apply_addition($_[0], $right));
+                }
+                else {
+                    my $left_num = _coerce_number_strict($_[0], 'left operand');
+                    my $right_num = _coerce_number_strict($right, 'right operand');
+                    $emit->($left_num - $right_num);
+                }
             });
         });
         return;

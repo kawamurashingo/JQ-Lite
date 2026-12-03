@@ -78,6 +78,10 @@ is($exit, 5, '--raw-input --slurp without a query exits with usage code');
 my $japanese = "\x{65e5}\x{672c}x\n";
 my $latin = "\x{e9}x\n";
 my @unicode_cases = (
+    [ ['-R','-r','@base64'], $japanese, "5pel5pyseA==\n", 'Japanese raw base64 encoding' ],
+    [ ['-R','-r','@base64'], $latin, "w6l4\n", 'Latin-1 raw base64 encoding' ],
+    [ ['-R','-r','@base64'], $japanese.$latin, "5pel5pyseA==\nw6l4\n", 'raw base64 line order' ],
+    [ ['-R','-r','@base64'], "\x{1f600}\n", "8J+YgA==\n", 'emoji raw base64 encoding' ],
     [ ['-R','-c','index("x")'], $japanese, "6\n", 'Japanese first byte offset' ],
     [ ['-R','-c','rindex("x")'], $japanese, "6\n", 'Japanese last byte offset' ],
     [ ['-R','-c','indices("x")'], $japanese, "[6]\n", 'Japanese byte offsets' ],
