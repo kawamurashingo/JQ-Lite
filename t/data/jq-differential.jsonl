@@ -4923,3 +4923,24 @@
 {"name":"v3-20261203-review953-associativity-empty-left","input":1,"filter":". == (empty + 2 - 1)","status":"compatible","expected":"ok"}
 {"name":"v3-20261203-review953-associativity-quoted-minus","input":{"a-b":2},"filter":"false or .\"a-b\" == (.\"a-b\" + 1 - 1)","status":"compatible","expected":"ok"}
 {"name":"v3-20261203-review953-associativity-short-circuit","input":1,"filter":"true or . == (2 + null - \"x\")","status":"compatible","expected":"ok"}
+{"name":"v3-20261206-review932-comma-null","input":{},"filter":"false or .a != (.b, .c)","status":"compatible","expected":"ok"}
+{"name":"v3-20261206-review932-comma-select","input":{},"filter":"select(false or .a != (.b, .c))","status":"compatible","expected":"ok"}
+{"name":"v3-20261206-review932-if-null","input":{},"filter":"false or .a != (if true then .b else .c end)","status":"compatible","expected":"ok"}
+{"name":"v3-20261206-review932-if-select","input":{},"filter":"select(false or .a != (if true then .b else .c end))","status":"compatible","expected":"ok"}
+{"name":"v3-20261206-review932-comma-mixed","input":{"a":1,"b":1,"c":2},"filter":"false or .a == (.b, .c)","status":"compatible","expected":"ok"}
+{"name":"v3-20261206-review932-comma-select-mixed","input":{"a":1,"b":1,"c":2},"filter":"select(false or .a == (.b, .c))","status":"compatible","expected":"ok"}
+{"name":"v3-20261206-review932-comma-empty","input":{},"filter":"false or .a == (empty, empty)","status":"compatible","expected":"ok"}
+{"name":"v3-20261206-review932-if-empty","input":{},"filter":"false or .a == (if false then .b else empty end)","status":"compatible","expected":"ok"}
+{"name":"v3-20261206-review932-comma-short-or","input":{},"filter":"true or .a == (1/0, empty)","status":"compatible","expected":"ok"}
+{"name":"v3-20261206-review932-if-short-and","input":{},"filter":"false and .a == (if true then 1/0 else .b end)","status":"compatible","expected":"ok"}
+{"name":"v3-20261206-review932-comma-left","input":{},"filter":"false or (.b, .c) != .a","status":"compatible","expected":"ok"}
+{"name":"v3-20261206-review932-if-multi","input":{"a":2,"b":1,"c":2},"filter":"false or .a == (if true then .b, .c else empty end)","status":"compatible","expected":"ok"}
+{"name":"v3-20261206-review932-suffix-null-array","input":{"s":{"a]b":0}},"filter":"[.a[0:1][.s[\"a]b\"]]]","status":"compatible","expected":"ok"}
+{"name":"v3-20261206-review932-suffix-null-object","input":{"s":{"a]b":0}},"filter":"{x:.a[0:1][.s[\"a]b\"]]}","status":"compatible","expected":"ok"}
+{"name":"v3-20261206-review932-suffix-null-compare","input":{"s":{"a]b":0}},"filter":".a[0:1][.s[\"a]b\"]] == null","status":"compatible","expected":"ok"}
+{"name":"v3-20261206-review932-suffix-present","input":{"a":[10,20],"s":{"a]b":1}},"filter":"[.a[0:2][.s[\"a]b\"]]]","status":"compatible","expected":"ok"}
+{"name":"v3-20261206-review932-suffix-opening-bracket","input":{"s":{"a[b":0}},"filter":"[.a[0:1][.s[\"a[b\"]]]","status":"compatible","expected":"ok"}
+{"name":"v3-20261206-review932-suffix-escaped-quote","input":{"s":{"a\"b]":0}},"filter":"[.a[0:1][.s[\"a\\\"b]\"]]]","status":"compatible","expected":"ok"}
+{"name":"v3-20261206-review932-suffix-optional","input":{"s":{"a]b":0}},"filter":"[.a[0:1][.s[\"a]b\"]]?]","status":"compatible","expected":"ok"}
+{"name":"v3-20261206-review932-suffix-empty-bound","input":{"s":{"a]b":0}},"filter":"[.a[0:empty][.s[\"a]b\"]]]","status":"compatible","expected":"ok"}
+{"name":"v3-20261206-review932-suffix-empty-selector","input":{"s":{"a]b":0}},"filter":"[.a[0:1][empty]]","status":"compatible","expected":"ok"}

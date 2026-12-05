@@ -17,6 +17,9 @@ sub _is_grouped_stream_operand {
     my $copy = JQ::Lite::Util::_strip_wrapping_parens($raw);
     return 0 if $copy eq $raw;
     return 1 if JQ::Lite::Util::_is_scoped_try_stream_operand($copy);
+    return 1 if JQ::Lite::Util::_parse_if_expression($copy);
+    my @alternatives = JQ::Lite::Util::_split_top_level_commas($copy);
+    return 1 if @alternatives > 1 && !grep { !/\S/ } @alternatives;
     my ($lhs, $rhs) =
         JQ::Lite::Util::_split_top_level_operator($copy, '//');
     return 1 if defined($lhs) && defined($rhs)

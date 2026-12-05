@@ -863,7 +863,9 @@ sub _split_simple_bracket_slice_chain {
     # Existing computed field selectors and grouped JSON literals are
     # evaluated on the original input, not on the sliced array. Keep
     # arbitrary computed expressions outside this scoped correction.
-    if ($expr =~ /\A(\..*?\]\??)\s*(\[((?:[^\[\]]|\[[^\[\]]*\])*)\](\?)?)\z/s) {
+    # As for extended slice bounds, a quoted bracket is key data.
+    my $atom = qr/(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\[\]"'])/;
+    if ($expr =~ /\A(\..*?\]\??)\s*(\[((?:$atom|\[(?:$atom)*\])*)\](\?)?)\z/s) {
         my ($slice, $suffix, $raw, $optional) = ($1, $2, $3, $4);
         $raw =~ s/^\s+|\s+$//g;
         my $selector = _strip_wrapping_parens($raw);
