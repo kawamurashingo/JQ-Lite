@@ -2019,4 +2019,70 @@ subtest 'stream arithmetic retains left associativity' => sub {
         JSON::PP->new->decode('[true]'), 'short-circuit');
 };
 
+subtest 'grouped comma and conditional comparisons; quoted computed slice suffixes' => sub {
+    is_deeply([$jq->run_query('{}',
+        'false or .a != (.b, .c)')],
+        JSON::PP->new->decode('[false,false]'), 'comma-null');
+    is_deeply([$jq->run_query('{}',
+        'select(false or .a != (.b, .c))')],
+        JSON::PP->new->decode('[]'), 'comma-select');
+    is_deeply([$jq->run_query('{}',
+        'false or .a != (if true then .b else .c end)')],
+        JSON::PP->new->decode('[false]'), 'if-null');
+    is_deeply([$jq->run_query('{}',
+        'select(false or .a != (if true then .b else .c end))')],
+        JSON::PP->new->decode('[]'), 'if-select');
+    is_deeply([$jq->run_query('{"a":1,"b":1,"c":2}',
+        'false or .a == (.b, .c)')],
+        JSON::PP->new->decode('[true,false]'), 'comma-mixed');
+    is_deeply([$jq->run_query('{"a":1,"b":1,"c":2}',
+        'select(false or .a == (.b, .c))')],
+        JSON::PP->new->decode('[{"a":1,"b":1,"c":2}]'), 'comma-select-mixed');
+    is_deeply([$jq->run_query('{}',
+        'false or .a == (empty, empty)')],
+        JSON::PP->new->decode('[]'), 'comma-empty');
+    is_deeply([$jq->run_query('{}',
+        'false or .a == (if false then .b else empty end)')],
+        JSON::PP->new->decode('[]'), 'if-empty');
+    is_deeply([$jq->run_query('{}',
+        'true or .a == (1/0, empty)')],
+        JSON::PP->new->decode('[true]'), 'comma-short-or');
+    is_deeply([$jq->run_query('{}',
+        'false and .a == (if true then 1/0 else .b end)')],
+        JSON::PP->new->decode('[false]'), 'if-short-and');
+    is_deeply([$jq->run_query('{}',
+        'false or (.b, .c) != .a')],
+        JSON::PP->new->decode('[false,false]'), 'comma-left');
+    is_deeply([$jq->run_query('{"a":2,"b":1,"c":2}',
+        'false or .a == (if true then .b, .c else empty end)')],
+        JSON::PP->new->decode('[false,true]'), 'if-multi');
+    is_deeply([$jq->run_query('{"s":{"a]b":0}}',
+        '[.a[0:1][.s["a]b"]]]')],
+        JSON::PP->new->decode('[[null]]'), 'suffix-null-array');
+    is_deeply([$jq->run_query('{"s":{"a]b":0}}',
+        '{x:.a[0:1][.s["a]b"]]}')],
+        JSON::PP->new->decode('[{"x":null}]'), 'suffix-null-object');
+    is_deeply([$jq->run_query('{"s":{"a]b":0}}',
+        '.a[0:1][.s["a]b"]] == null')],
+        JSON::PP->new->decode('[true]'), 'suffix-null-compare');
+    is_deeply([$jq->run_query('{"a":[10,20],"s":{"a]b":1}}',
+        '[.a[0:2][.s["a]b"]]]')],
+        JSON::PP->new->decode('[[20]]'), 'suffix-present');
+    is_deeply([$jq->run_query('{"s":{"a[b":0}}',
+        '[.a[0:1][.s["a[b"]]]')],
+        JSON::PP->new->decode('[[null]]'), 'suffix-opening-bracket');
+    is_deeply([$jq->run_query('{"s":{"a\\"b]":0}}',
+        '[.a[0:1][.s["a\\"b]"]]]')],
+        JSON::PP->new->decode('[[null]]'), 'suffix-escaped-quote');
+    is_deeply([$jq->run_query('{"s":{"a]b":0}}',
+        '[.a[0:1][.s["a]b"]]?]')],
+        JSON::PP->new->decode('[[null]]'), 'suffix-optional');
+    is_deeply([$jq->run_query('{"s":{"a]b":0}}',
+        '[.a[0:empty][.s["a]b"]]]')],
+        JSON::PP->new->decode('[[]]'), 'suffix-empty-bound');
+    is_deeply([$jq->run_query('{"s":{"a]b":0}}',
+        '[.a[0:1][empty]]')],
+        JSON::PP->new->decode('[[]]'), 'suffix-empty-selector');
+};
+
 done_testing;
