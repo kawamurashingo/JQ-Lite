@@ -1537,7 +1537,7 @@ sub _evaluate_condition {
             : defined($right_path)
                 ? _traverse($item, $right_path, { missing_object_null => 1 })
                 : ($right_expr eq '.' ? ($item)
-                    : (_parse_literal_argument($value_raw)));
+                    : (_parse_literal_argument($right_expr)));
         return 0 unless @right_values;
         # Resolve every supported scoped field/index path before using
         # legacy missing-object-null fallback. Quoted, optional, numeric,

@@ -848,12 +848,14 @@ sub _split_simple_bracket_slice_chain {
     my ($expr) = @_;
     return unless defined $expr;
     my $quoted_field = qr/"(?:\\.|[^"\\])*"/;
-    my $suffix_step = qr/(?:\.[A-Za-z_]\w*\??|\.$quoted_field\??|\[\s*$quoted_field\s*\]\??|\[\s*-?\d+\s*\]\??)/;
+    my $bracket_step = qr/\[\s*(?:$quoted_field|-?\d+)\s*\]\??/;
+    my $suffix_step = qr/(?:\.[A-Za-z_]\w*\??|\.$quoted_field\??|(?:\.\s*)?$bracket_step)/;
     if ($expr =~ /\A(\..*?\]\??)((?:\s*$suffix_step)+)\z/s) {
         my ($slice, $suffix) = ($1, $2);
-        # Remove only inter-step whitespace; quoted keys and bracket
-        # contents must retain their original spelling.
-        $suffix = join '', $suffix =~ /($suffix_step)/g;
+        # Normalize dotted bracket steps for the literal path visitor.
+        # Work on whole tokens so quoted keys retain their spelling.
+        $suffix = join '', map { s/^\.\s*(?=\[)//; $_ }
+            $suffix =~ /($suffix_step)/g;
         return ($slice, $suffix)
             if _is_complete_simple_bracket_slice($slice)
                 || _is_complete_indexed_source_bracket_slice($slice)

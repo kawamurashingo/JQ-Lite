@@ -2085,4 +2085,55 @@ subtest 'grouped comma and conditional comparisons; quoted computed slice suffix
         JSON::PP->new->decode('[[]]'), 'suffix-empty-selector');
 };
 
+subtest 'grouped predicate literals and dotted slice indexes' => sub {
+    is_deeply([$jq->run_query('{}',
+        'false or .a != (null)')],
+        JSON::PP->new->decode('[false]'), 'grouped-predicate-null');
+    is_deeply([$jq->run_query('{}',
+        'select(false or .a != (null))')],
+        JSON::PP->new->decode('[]'), 'grouped-predicate-null-select');
+    is_deeply([$jq->run_query('{}',
+        'false or .a == ((null))')],
+        JSON::PP->new->decode('[true]'), 'nested-grouped-predicate-null');
+    is_deeply([$jq->run_query('{"a":1}',
+        'false or .a == (1)')],
+        JSON::PP->new->decode('[true]'), 'grouped-predicate-number');
+    is_deeply([$jq->run_query('{"a":false}',
+        'select(true and .a == (false))')],
+        JSON::PP->new->decode('[{"a":false}]'), 'grouped-predicate-false');
+    is_deeply([$jq->run_query('{"a":"x"}',
+        'false or .a == ("x")')],
+        JSON::PP->new->decode('[true]'), 'grouped-predicate-string');
+    is_deeply([$jq->run_query('{}',
+        '[.a[0:1].[0]]')],
+        JSON::PP->new->decode('[[null]]'), 'slice-dotted-index-array');
+    is_deeply([$jq->run_query('{}',
+        '{x:.a[0:1].[0]}')],
+        JSON::PP->new->decode('[{"x":null}]'), 'slice-dotted-index-object');
+    is_deeply([$jq->run_query('{}',
+        '.a[0:1].[0] == null')],
+        JSON::PP->new->decode('[true]'), 'slice-dotted-index-compare');
+    is_deeply([$jq->run_query('{}',
+        '[.a[0:1].["b"]]')],
+        JSON::PP->new->decode('[[null]]'), 'slice-dotted-key-array');
+    is_deeply([$jq->run_query('{}',
+        '[.a[0:1]. [0]]')],
+        JSON::PP->new->decode('[[null]]'), 'slice-dotted-spaced-index');
+    is_deeply([$jq->run_query('{"a":[{"b":4}]}',
+        '[.a[0:1] . [0].b]')],
+        JSON::PP->new->decode('[[4]]'), 'slice-dotted-mixed-index-field');
+    is_deeply([$jq->run_query('{"a":[1,2]}',
+        '[.a[0:2].[-1]]')],
+        JSON::PP->new->decode('[[2]]'), 'slice-dotted-negative-index');
+    is_deeply([$jq->run_query('{}',
+        '[.a[0:empty].[0]]')],
+        JSON::PP->new->decode('[[]]'), 'slice-dotted-index-empty-bound');
+    is_deeply([$jq->run_query('{}',
+        '[.a[0:1].[0]?]')],
+        JSON::PP->new->decode('[[null]]'), 'slice-dotted-index-optional');
+    is_deeply([$jq->run_query('{}',
+        '[.a[0:1].["a.b"]]')],
+        JSON::PP->new->decode('[[null]]'), 'slice-dotted-quoted-period');
+};
+
 done_testing;

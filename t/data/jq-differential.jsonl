@@ -4944,3 +4944,19 @@
 {"name":"v3-20261206-review932-suffix-optional","input":{"s":{"a]b":0}},"filter":"[.a[0:1][.s[\"a]b\"]]?]","status":"compatible","expected":"ok"}
 {"name":"v3-20261206-review932-suffix-empty-bound","input":{"s":{"a]b":0}},"filter":"[.a[0:empty][.s[\"a]b\"]]]","status":"compatible","expected":"ok"}
 {"name":"v3-20261206-review932-suffix-empty-selector","input":{"s":{"a]b":0}},"filter":"[.a[0:1][empty]]","status":"compatible","expected":"ok"}
+{"name":"grouped-predicate-null","input":{},"filter":"false or .a != (null)","status":"compatible","expected":"ok"}
+{"name":"grouped-predicate-null-select","input":{},"filter":"select(false or .a != (null))","status":"compatible","expected":"ok"}
+{"name":"nested-grouped-predicate-null","input":{},"filter":"false or .a == ((null))","status":"compatible","expected":"ok"}
+{"name":"grouped-predicate-number","input":{"a":1},"filter":"false or .a == (1)","status":"compatible","expected":"ok"}
+{"name":"grouped-predicate-false","input":{"a":false},"filter":"select(true and .a == (false))","status":"compatible","expected":"ok"}
+{"name":"grouped-predicate-string","input":{"a":"x"},"filter":"false or .a == (\"x\")","status":"compatible","expected":"ok"}
+{"name":"slice-dotted-index-array","input":{},"filter":"[.a[0:1].[0]]","status":"compatible","expected":"ok"}
+{"name":"slice-dotted-index-object","input":{},"filter":"{x:.a[0:1].[0]}","status":"compatible","expected":"ok"}
+{"name":"slice-dotted-index-compare","input":{},"filter":".a[0:1].[0] == null","status":"compatible","expected":"ok"}
+{"name":"slice-dotted-key-array","input":{},"filter":"[.a[0:1].[\"b\"]]","status":"compatible","expected":"ok"}
+{"name":"slice-dotted-spaced-index","input":{},"filter":"[.a[0:1]. [0]]","status":"compatible","expected":"ok"}
+{"name":"slice-dotted-mixed-index-field","input":{"a":[{"b":4}]},"filter":"[.a[0:1] . [0].b]","status":"compatible","expected":"ok"}
+{"name":"slice-dotted-negative-index","input":{"a":[1,2]},"filter":"[.a[0:2].[-1]]","status":"compatible","expected":"ok"}
+{"name":"slice-dotted-index-empty-bound","input":{},"filter":"[.a[0:empty].[0]]","status":"compatible","expected":"ok"}
+{"name":"slice-dotted-index-optional","input":{},"filter":"[.a[0:1].[0]?]","status":"compatible","expected":"ok"}
+{"name":"slice-dotted-quoted-period","input":{},"filter":"[.a[0:1].[\"a.b\"]]","status":"compatible","expected":"ok"}
