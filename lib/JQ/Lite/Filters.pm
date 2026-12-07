@@ -18,6 +18,9 @@ sub _is_grouped_stream_operand {
     return 0 if $copy eq $raw;
     return 1 if JQ::Lite::Util::_is_scoped_try_stream_operand($copy);
     return 1 if JQ::Lite::Util::_parse_if_expression($copy);
+    # Grouped getpath is a supported filter; scalar predicate fallback
+    # would compare its source text instead of the returned value.
+    return 1 if $copy =~ /\Agetpath\(.*\)\z/;
     my @alternatives = JQ::Lite::Util::_split_top_level_commas($copy);
     return 1 if @alternatives > 1 && !grep { !/\S/ } @alternatives;
     my ($lhs, $rhs) =

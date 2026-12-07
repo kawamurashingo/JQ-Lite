@@ -2136,4 +2136,55 @@ subtest 'grouped predicate literals and dotted slice indexes' => sub {
         JSON::PP->new->decode('[[null]]'), 'slice-dotted-quoted-period');
 };
 
+subtest 'grouped getpath operands and dotted computed slice selectors' => sub {
+    is_deeply([$jq->run_query('{}',
+        '.a != (getpath(["b"]))')],
+        JSON::PP->new->decode('[false]'), 'grouped-getpath-direct');
+    is_deeply([$jq->run_query('{}',
+        'false or .a != (getpath(["b"]))')],
+        JSON::PP->new->decode('[false]'), 'grouped-getpath-logical');
+    is_deeply([$jq->run_query('{}',
+        'select(false or .a != (getpath(["b"])))')],
+        JSON::PP->new->decode('[]'), 'grouped-getpath-select');
+    is_deeply([$jq->run_query('{}',
+        'false or .a == ((getpath(["b"])))')],
+        JSON::PP->new->decode('[true]'), 'grouped-getpath-null-equals');
+    is_deeply([$jq->run_query('{"a":2,"b":2}',
+        'true and (getpath(["b"])) == .a')],
+        JSON::PP->new->decode('[true]'), 'grouped-getpath-left');
+    is_deeply([$jq->run_query('{"a":2,"b":2}',
+        'select(true and .a == (getpath(["b"])))')],
+        JSON::PP->new->decode('[{"a":2,"b":2}]'), 'grouped-getpath-value-select');
+    is_deeply([$jq->run_query('{"a":2,"b])":2}',
+        'false or .a == (getpath(["b])"]))')],
+        JSON::PP->new->decode('[true]'), 'grouped-getpath-key');
+    is_deeply([$jq->run_query('{}',
+        'true or .a == (getpath(["a",0]))')],
+        JSON::PP->new->decode('[true]'), 'grouped-getpath-short-circuit');
+    is_deeply([$jq->run_query('{}',
+        '[.a[0:1].[(0)]]')],
+        JSON::PP->new->decode('[[null]]'), 'slice-dotted-computed-array');
+    is_deeply([$jq->run_query('{}',
+        '{x:.a[0:1].[(0)]}')],
+        JSON::PP->new->decode('[{"x":null}]'), 'slice-dotted-computed-object');
+    is_deeply([$jq->run_query('{}',
+        '.a[0:1].[(0)] == null')],
+        JSON::PP->new->decode('[true]'), 'slice-dotted-computed-compare');
+    is_deeply([$jq->run_query('{"a":[7],"i":0}',
+        '[.a[0:1]. [(.i)]]')],
+        JSON::PP->new->decode('[[7]]'), 'slice-dotted-computed-present');
+    is_deeply([$jq->run_query('{}',
+        '[.a[0:1].[empty]]')],
+        JSON::PP->new->decode('[[]]'), 'slice-dotted-computed-empty');
+    is_deeply([$jq->run_query('{"a":true}',
+        '[.a[0:1].[empty]]')],
+        JSON::PP->new->decode('[[]]'), 'slice-dotted-computed-empty-with-invalid-source');
+    is_deeply([$jq->run_query('{}',
+        '[.a[0:1].[(0)]?]')],
+        JSON::PP->new->decode('[[null]]'), 'slice-dotted-computed-optional');
+    is_deeply([$jq->run_query('{}',
+        '[.a[0:1][(0)]]')],
+        JSON::PP->new->decode('[[null]]'), 'slice-bare-computed-control');
+};
+
 done_testing;

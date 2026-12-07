@@ -4960,3 +4960,19 @@
 {"name":"slice-dotted-index-empty-bound","input":{},"filter":"[.a[0:empty].[0]]","status":"compatible","expected":"ok"}
 {"name":"slice-dotted-index-optional","input":{},"filter":"[.a[0:1].[0]?]","status":"compatible","expected":"ok"}
 {"name":"slice-dotted-quoted-period","input":{},"filter":"[.a[0:1].[\"a.b\"]]","status":"compatible","expected":"ok"}
+{"name":"grouped-getpath-direct","input":{},"filter":".a != (getpath([\"b\"]))","status":"compatible","expected":"ok"}
+{"name":"grouped-getpath-logical","input":{},"filter":"false or .a != (getpath([\"b\"]))","status":"compatible","expected":"ok"}
+{"name":"grouped-getpath-select","input":{},"filter":"select(false or .a != (getpath([\"b\"])))","status":"compatible","expected":"ok"}
+{"name":"grouped-getpath-null-equals","input":{},"filter":"false or .a == ((getpath([\"b\"])))","status":"compatible","expected":"ok"}
+{"name":"grouped-getpath-left","input":{"a":2,"b":2},"filter":"true and (getpath([\"b\"])) == .a","status":"compatible","expected":"ok"}
+{"name":"grouped-getpath-value-select","input":{"a":2,"b":2},"filter":"select(true and .a == (getpath([\"b\"])))","status":"compatible","expected":"ok"}
+{"name":"grouped-getpath-key","input":{"a":2,"b])":2},"filter":"false or .a == (getpath([\"b])\"]))","status":"compatible","expected":"ok"}
+{"name":"grouped-getpath-short-circuit","input":{},"filter":"true or .a == (getpath([\"a\",0]))","status":"compatible","expected":"ok"}
+{"name":"slice-dotted-computed-array","input":{},"filter":"[.a[0:1].[(0)]]","status":"compatible","expected":"ok"}
+{"name":"slice-dotted-computed-object","input":{},"filter":"{x:.a[0:1].[(0)]}","status":"compatible","expected":"ok"}
+{"name":"slice-dotted-computed-compare","input":{},"filter":".a[0:1].[(0)] == null","status":"compatible","expected":"ok"}
+{"name":"slice-dotted-computed-present","input":{"a":[7],"i":0},"filter":"[.a[0:1]. [(.i)]]","status":"compatible","expected":"ok"}
+{"name":"slice-dotted-computed-empty","input":{},"filter":"[.a[0:1].[empty]]","status":"compatible","expected":"ok"}
+{"name":"slice-dotted-computed-empty-with-invalid-source","input":{"a":true},"filter":"[.a[0:1].[empty]]","status":"compatible","expected":"ok"}
+{"name":"slice-dotted-computed-optional","input":{},"filter":"[.a[0:1].[(0)]?]","status":"compatible","expected":"ok"}
+{"name":"slice-bare-computed-control","input":{},"filter":"[.a[0:1][(0)]]","status":"compatible","expected":"ok"}

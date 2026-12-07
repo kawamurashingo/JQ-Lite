@@ -867,7 +867,7 @@ sub _split_simple_bracket_slice_chain {
     # arbitrary computed expressions outside this scoped correction.
     # As for extended slice bounds, a quoted bracket is key data.
     my $atom = qr/(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\[\]"'])/;
-    if ($expr =~ /\A(\..*?\]\??)\s*(\[((?:$atom|\[(?:$atom)*\])*)\](\?)?)\z/s) {
+    if ($expr =~ /\A(\..*?\]\??)\s*(?:\.\s*)?(\[((?:$atom|\[(?:$atom)*\])*)\](\?)?)\z/s) {
         my ($slice, $suffix, $raw, $optional) = ($1, $2, $3, $4);
         $raw =~ s/^\s+|\s+$//g;
         my $selector = _strip_wrapping_parens($raw);
