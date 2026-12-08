@@ -2187,4 +2187,49 @@ subtest 'grouped getpath operands and dotted computed slice selectors' => sub {
         JSON::PP->new->decode('[[null]]'), 'slice-bare-computed-control');
 };
 
+subtest 'slice bounds split outside quoted keys' => sub {
+    is_deeply([$jq->run_query('{}',
+        '[.a[0:."x:y"]]')],
+        JSON::PP->new->decode('[[null]]'), 'slice-bound-dot-quoted-colon-array');
+    is_deeply([$jq->run_query('{}',
+        '{x:.a[0:."x:y"]}')],
+        JSON::PP->new->decode('[{"x":null}]'), 'slice-bound-dot-quoted-colon-object');
+    is_deeply([$jq->run_query('{"a":[1,2,3],"x:y":2}',
+        '[.a[0:."x:y"]]')],
+        JSON::PP->new->decode('[[[1,2]]]'), 'slice-bound-dot-quoted-colon-found');
+    is_deeply([$jq->run_query('{}',
+        '.a[0:."x:y"] == null')],
+        JSON::PP->new->decode('[true]'), 'slice-bound-dot-quoted-colon-comparison');
+    is_deeply([$jq->run_query('{}',
+        '[.a[0:.["x:y"]]]')],
+        JSON::PP->new->decode('[[null]]'), 'slice-bound-bracket-quoted-colon-array');
+    is_deeply([$jq->run_query('{}',
+        '{x:.a[0:.["x:y"]]}')],
+        JSON::PP->new->decode('[{"x":null}]'), 'slice-bound-bracket-quoted-colon-object');
+    is_deeply([$jq->run_query('{}',
+        '.a[0:.["x:y"]] == null')],
+        JSON::PP->new->decode('[true]'), 'slice-bound-bracket-quoted-colon-comparison');
+    is_deeply([$jq->run_query('{"a":[1,2,3],"x:y":1}',
+        '[.a[."x:y":3]]')],
+        JSON::PP->new->decode('[[[2,3]]]'), 'slice-bound-dot-quoted-colon-start');
+    is_deeply([$jq->run_query('{"a":[1,2,3],"x:y":1,"y:z":2}',
+        '[.a[."x:y":."y:z"]]')],
+        JSON::PP->new->decode('[[[2]]]'), 'slice-bound-dot-quoted-colon-both');
+    is_deeply([$jq->run_query('{}',
+        '[.a[0:."x:y"]?]')],
+        JSON::PP->new->decode('[[null]]'), 'slice-bound-dot-quoted-colon-optional');
+    is_deeply([$jq->run_query('{"a":[1,2],"x\\":y":1}',
+        '[.a[0:."x\\":y"]]')],
+        JSON::PP->new->decode('[[[1]]]'), 'slice-bound-dot-quoted-colon-escaped');
+    is_deeply([$jq->run_query('{"a":true}',
+        '[.a[0:(."x:y" | empty)]]')],
+        JSON::PP->new->decode('[[]]'), 'slice-bound-dot-quoted-colon-empty');
+    is_deeply([$jq->run_query('{"a:b":[1,2,3],"x:y":2}',
+        '[."a:b"[0:."x:y"]]')],
+        JSON::PP->new->decode('[[[1,2]]]'), 'slice-bound-quoted-source-colon-end');
+    is_deeply([$jq->run_query('{}',
+        '[.[0:."x:y"]?]')],
+        JSON::PP->new->decode('[[]]'), 'slice-bound-root-dot-quoted-colon');
+};
+
 done_testing;
