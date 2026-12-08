@@ -793,12 +793,11 @@ sub _evaluate_variable_reference {
 sub _is_complete_simple_bracket_slice {
     my ($expr) = @_;
     return 0 unless defined $expr;
-    return 1 if $expr =~
-        /\A\.(?:[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)?\[[^\[\]]*:[^\[\]]*\]\??\z/;
-
-    return $expr =~
-        /\A\.(?:"(?:\\.|[^"\\])*"|\["(?:\\.|[^"\\])*"\])\[[^\[\]]*:[^\[\]]*\]\??\z/
-        ? 1 : 0;
+    my ($body) = $expr =~
+        /\A\.(?:[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*|"(?:\\.|[^"\\])*"|\["(?:\\.|[^"\\])*"\])?\[([^\[\]]*:[^\[\]]*)\]\??\z/;
+    return 0 unless defined $body;
+    my ($start, $end) = _split_top_level_colon($body);
+    return defined $end ? 1 : 0;
 }
 
 # Recognize an extended terminal slice using the same literal path visitor
@@ -1129,11 +1128,13 @@ sub _evaluate_value_expression {
     # and must not visit (or fail to visit) the source. Evaluate each bound
     # pair as a filter stream on the original input before applying the
     # value-context slice helper. This preserves nulls, strings, and '?'.
-    if ($copy =~
-        /\A(\.(?:"(?:\\.|[^"\\])*"|\["(?:\\.|[^"\\])*"\]))(\[([^\[\]]*):([^\[\]]*)\]\??)\z/s
+    if (_is_complete_simple_bracket_slice($copy)
+        && $copy =~
+        /\A(\.(?:"(?:\\.|[^"\\])*"|\["(?:\\.|[^"\\])*"\]))(\[([^\[\]]*)\]\??)\z/s
         && defined($self) && $self->can('run_query'))
     {
-        my ($selector, $tail, $raw_start, $raw_end) = ($1, $2, $3, $4);
+        my ($selector, $tail, $body) = ($1, $2, $3);
+        my ($raw_start, $raw_end) = _split_top_level_colon($body);
         my $optional = $tail =~ /\?\z/ ? 1 : 0;
         my $number = qr/-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/;
         my $literal = qr/\A\s*(?:$number|null)?\s*\z/;
@@ -1218,9 +1219,10 @@ sub _evaluate_value_expression {
         && _is_complete_simple_bracket_slice($1))
     {
         my $bare_slice = $1;
-        my ($source_path, $raw_start, $raw_end) =
+        my ($source_path, $body) =
             $bare_slice =~
-                /\A\.((?:[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)?)\[([^\[\]]*):([^\[\]]*)\]\z/;
+                /\A\.((?:[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)?)\[([^\[\]]*)\]\z/;
+        my ($raw_start, $raw_end) = _split_top_level_colon($body);
 
         my @values;
         my @sources;
@@ -1428,10 +1430,12 @@ sub _evaluate_value_expression {
         # Parenthesized (null)/(0) emit one value; (empty) emits none.
         # Restrict this to complete simple root/named slices, leaving all
         # other path expressions on their existing dispatch.
-        my ($computed_prefix, $bound_start, $bound_end) =
-            $path =~ /\A((?:[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)?)\[([^\[\]]*):([^\[\]]*)\]\z/;
+        my ($computed_prefix, $body) =
+            $path =~ /\A((?:[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)?)\[([^\[\]]*:[^\[\]]*)\]\z/;
+        my ($bound_start, $bound_end) = defined($body)
+            ? _split_top_level_colon($body) : ();
         my $literal_bound = qr/\A\s*(?:$json_number|null)?\s*\z/;
-        if (defined($bound_start)
+        if (defined($bound_end)
             && ($bound_start !~ $literal_bound || $bound_end !~ $literal_bound)
             && defined($self) && $self->can('run_query'))
         {

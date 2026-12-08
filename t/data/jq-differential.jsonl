@@ -4976,3 +4976,17 @@
 {"name":"slice-dotted-computed-empty-with-invalid-source","input":{"a":true},"filter":"[.a[0:1].[empty]]","status":"compatible","expected":"ok"}
 {"name":"slice-dotted-computed-optional","input":{},"filter":"[.a[0:1].[(0)]?]","status":"compatible","expected":"ok"}
 {"name":"slice-bare-computed-control","input":{},"filter":"[.a[0:1][(0)]]","status":"compatible","expected":"ok"}
+{"name":"slice-bound-dot-quoted-colon-array","input":{},"filter":"[.a[0:.\"x:y\"]]","status":"compatible","expected":"ok"}
+{"name":"slice-bound-dot-quoted-colon-object","input":{},"filter":"{x:.a[0:.\"x:y\"]}","status":"compatible","expected":"ok"}
+{"name":"slice-bound-dot-quoted-colon-found","input":{"a":[1,2,3],"x:y":2},"filter":"[.a[0:.\"x:y\"]]","status":"compatible","expected":"ok"}
+{"name":"slice-bound-dot-quoted-colon-comparison","input":{},"filter":".a[0:.\"x:y\"] == null","status":"compatible","expected":"ok"}
+{"name":"slice-bound-bracket-quoted-colon-array","input":{},"filter":"[.a[0:.[\"x:y\"]]]","status":"compatible","expected":"ok"}
+{"name":"slice-bound-bracket-quoted-colon-object","input":{},"filter":"{x:.a[0:.[\"x:y\"]]}","status":"compatible","expected":"ok"}
+{"name":"slice-bound-bracket-quoted-colon-comparison","input":{},"filter":".a[0:.[\"x:y\"]] == null","status":"compatible","expected":"ok"}
+{"name":"slice-bound-dot-quoted-colon-start","input":{"a":[1,2,3],"x:y":1},"filter":"[.a[.\"x:y\":3]]","status":"compatible","expected":"ok"}
+{"name":"slice-bound-dot-quoted-colon-both","input":{"a":[1,2,3],"x:y":1,"y:z":2},"filter":"[.a[.\"x:y\":.\"y:z\"]]","status":"compatible","expected":"ok"}
+{"name":"slice-bound-dot-quoted-colon-optional","input":{},"filter":"[.a[0:.\"x:y\"]?]","status":"compatible","expected":"ok"}
+{"name":"slice-bound-dot-quoted-colon-escaped","input":{"a":[1,2],"x\":y":1},"filter":"[.a[0:.\"x\\\":y\"]]","status":"compatible","expected":"ok"}
+{"name":"slice-bound-dot-quoted-colon-empty","input":{"a":true},"filter":"[.a[0:(.\"x:y\" | empty)]]","status":"compatible","expected":"ok"}
+{"name":"slice-bound-quoted-source-colon-end","input":{"a:b":[1,2,3],"x:y":2},"filter":"[.\"a:b\"[0:.\"x:y\"]]","status":"compatible","expected":"ok"}
+{"name":"slice-bound-root-dot-quoted-colon","input":{},"filter":"[.[0:.\"x:y\"]?]","status":"compatible","expected":"ok"}
