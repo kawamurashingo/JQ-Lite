@@ -5005,3 +5005,17 @@
 {"name":"logical-comparison-iterator-comma-branch","input":{"a":1,"b":[1,2]},"filter":"false or .a != .b[], 42","status":"compatible","expected":"ok"}
 {"name":"logical-comparison-iterator-short-circuit","input":{"b":3},"filter":"true or .a != .b[]","status":"compatible","expected":"ok"}
 {"name":"logical-comparison-grouped-suffix-control","input":{},"filter":"(if false or true then [2,3] else [] end)[]","status":"compatible","expected":"ok"}
+{"name":"logical-bare-iterator-empty","input":{"b":[]},"filter":"false or .b[]?","status":"compatible","expected":"ok"}
+{"name":"logical-bare-iterator-comma","input":{"b":[]},"filter":"false or .b[]?, 42","status":"compatible","expected":"ok"}
+{"name":"logical-bare-iterator-grouped","input":{"b":[]},"filter":"false or (.b[])","status":"compatible","expected":"ok"}
+{"name":"logical-bare-iterator-select-spaced","input":{"b":[]},"filter":"select(false or .b[ ]?)","status":"compatible","expected":"ok"}
+{"name":"logical-bare-iterator-optional-scalar","input":{"b":3},"filter":"false or .b[]?","status":"compatible","expected":"ok"}
+{"name":"logical-bare-iterator-ordered","input":{"b":[false,1,null,true]},"filter":"false or .b[]","status":"compatible","expected":"ok"}
+{"name":"logical-bare-iterator-left-and","input":{"b":[false,1]},"filter":".b[] and true","status":"compatible","expected":"ok"}
+{"name":"logical-bare-iterator-nested-chain","input":{"b":[]},"filter":"false or true and .b[]","status":"compatible","expected":"ok"}
+{"name":"logical-bare-iterator-short-circuit","input":{"b":3},"filter":"true or .b[]","status":"compatible","expected":"ok"}
+{"name":"logical-bare-iterator-select-duplicates","input":{"b":[1,false,2]},"filter":"select(false or .b[])","status":"compatible","expected":"ok"}
+{"name":"logical-bare-iterator-array-constructor","input":{},"filter":"false or [1,2][]","status":"compatible","expected":"ok"}
+{"name":"logical-bare-iterator-empty-constructor","input":{},"filter":"false or [][]","status":"compatible","expected":"ok"}
+{"name":"logical-bare-iterator-grouped-source","input":{},"filter":"false or (null)[]?","status":"compatible","expected":"ok"}
+{"name":"logical-bare-iterator-grouped-whole-control","input":{},"filter":"(if false or true then [2,3] else [] end)[]","status":"compatible","expected":"ok"}

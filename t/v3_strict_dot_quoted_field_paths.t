@@ -2272,4 +2272,42 @@ subtest 'logical comparisons preserve computed and iterator operand streams' => 
     }
 };
 
+subtest 'bare iterators retain logical operand stream cardinality' => sub {
+    my $json = JSON::PP->new;
+    for my $case (
+        ['{"b":[]}', 'false or .b[]?',
+            '[]', 'empty'],
+        ['{"b":[]}', 'false or .b[]?, 42',
+            '[42]', 'comma'],
+        ['{"b":[]}', 'false or (.b[])',
+            '[]', 'grouped'],
+        ['{"b":[]}', 'select(false or .b[ ]?)',
+            '[]', 'select-spaced'],
+        ['{"b":3}', 'false or .b[]?',
+            '[]', 'optional-scalar'],
+        ['{"b":[false,1,null,true]}', 'false or .b[]',
+            '[false,true,false,true]', 'ordered'],
+        ['{"b":[false,1]}', '.b[] and true',
+            '[false,true]', 'left-and'],
+        ['{"b":[]}', 'false or true and .b[]',
+            '[]', 'nested-chain'],
+        ['{"b":3}', 'true or .b[]',
+            '[true]', 'short-circuit'],
+        ['{"b":[1,false,2]}', 'select(false or .b[])',
+            '[{"b":[1,false,2]},{"b":[1,false,2]}]', 'select-duplicates'],
+        ['{}', 'false or [1,2][]',
+            '[true,true]', 'array-constructor'],
+        ['{}', 'false or [][]',
+            '[]', 'empty-constructor'],
+        ['{}', 'false or (null)[]?',
+            '[]', 'grouped-source'],
+        ['{}', '(if false or true then [2,3] else [] end)[]',
+            '[2,3]', 'grouped-whole-control'],
+    ) {
+        my ($input, $filter, $expected, $name) = @$case;
+        is_deeply([$jq->run_query($input, $filter)],
+            $json->decode($expected), $name);
+    }
+};
+
 done_testing;

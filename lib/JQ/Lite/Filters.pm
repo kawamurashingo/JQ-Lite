@@ -8,9 +8,8 @@ use JQ::Lite::Util ();
 use JQ::Lite::Value ();
 use JQ::Lite::Builtin ();
 
-# Logical chains with stream-valued comparison operands need the existing
-# stream-aware boolean evaluator. Ordinary
-# v2 predicates retain their established scalar path.
+# Logical chains with stream-valued operands need the existing stream-aware
+# boolean evaluator. Ordinary v2 predicates retain their scalar path.
 sub _is_grouped_stream_operand {
     my ($raw) = @_;
     $raw =~ s/^\s+|\s+$//g;
@@ -42,8 +41,8 @@ sub _is_grouped_stream_operand {
     return 0;
 }
 
-sub _has_streaming_comparison {
-    my ($expr) = @_;
+sub _has_streaming_predicate {
+    my ($expr, $logical_operand) = @_;
     return 0 unless defined $expr;
     my $copy = JQ::Lite::Util::_strip_wrapping_parens($expr);
     $copy =~ s/^\s+|\s+$//g;
@@ -54,7 +53,7 @@ sub _has_streaming_comparison {
         );
         if (@parts > 1) {
             for my $part (@parts) {
-                return 1 if _has_streaming_comparison($part);
+                return 1 if _has_streaming_predicate($part, 1);
             }
             return 0;
         }
@@ -62,7 +61,17 @@ sub _has_streaming_comparison {
 
     my ($lhs, $op, $rhs) =
         JQ::Lite::Util::_split_top_level_comparison($copy);
-    return 0 unless defined $op;
+    if (!defined $op) {
+        # A bare iterator is also a stream inside a logical chain. Keep
+        # its empty, optional and multiple results distinct from false.
+        return 0 unless $logical_operand;
+        if ($copy !~ /\A\./) {
+            my (undef, $iterator) = JQ::Lite::Util::_nonpath_iterator_suffix($copy);
+            return defined $iterator;
+        }
+        my $steps = JQ::Lite::Util::_parse_v3_literal_iterator_path($copy);
+        return $steps && grep { $_->[0] eq 'iterator' } @$steps;
+    }
     for my $raw_operand ($lhs, $rhs) {
         my $operand = JQ::Lite::Util::_strip_wrapping_parens($raw_operand);
         $operand =~ s/^\s+|\s+$//g;
@@ -88,12 +97,12 @@ sub _has_streaming_comparison {
     return 0;
 }
 
-sub _is_streaming_logical_comparison {
+sub _is_streaming_logical_predicate {
     my ($expr) = @_;
     return 0 unless $expr =~ /\b(?:or|and)\b/;
     return (JQ::Lite::Util::_split_top_level_keyword($expr, 'or') > 1
         || JQ::Lite::Util::_split_top_level_keyword($expr, 'and') > 1)
-        && _has_streaming_comparison($expr);
+        && _has_streaming_predicate($expr);
 }
 
 sub apply {
@@ -173,7 +182,7 @@ sub apply {
                     # e.g. .items[][0]? before the visitor sees it.
                     if ($filter !~ /^\s*[\[{(]/
                         && index($filter, '|=') < 0
-                        && !_is_streaming_logical_comparison($filter)
+                        && !_is_streaming_logical_predicate($filter)
                         && !JQ::Lite::Util::_parse_v3_literal_iterator_path($filter))
                     {
                         my ($values, $ok) = JQ::Lite::Util::_evaluate_value_expression($self, $item, $filter);
@@ -867,10 +876,10 @@ sub apply {
             }
         }
 
-        # Nested stream-valued comparisons inside
+        # Stream-valued operands inside
         # "or"/"and" need stream semantics at each leaf. The legacy scalar
         # condition helper can misclassify filter operands as literals.
-        if (_is_streaming_logical_comparison($normalized)) {
+        if (_is_streaming_logical_predicate($normalized)) {
             @next_results = ();
             for my $item (@results) {
                 JQ::Lite::Util::_emit_slice_bound_stream(
@@ -1233,19 +1242,18 @@ sub apply {
             # missing/null field, so use the established comparison stream.
             my ($select_lhs, $select_op, $select_rhs) =
                 JQ::Lite::Util::_split_top_level_comparison($cond);
-            my $has_streaming_comparison = 0;
+            my $has_streaming_predicate = 0;
             if (defined $select_op) {
                 $select_lhs =~ s/^\s+|\s+$//g;
                 $select_rhs =~ s/^\s+|\s+$//g;
-                $has_streaming_comparison =
+                $has_streaming_predicate =
                     JQ::Lite::Util::_is_complete_simple_bracket_slice($select_lhs)
                     || JQ::Lite::Util::_is_complete_simple_bracket_slice($select_rhs);
             }
-            # A complete slice can also be nested below an outer or/and.
-            # In that case the scalar predicate fallback would see a fake
-            # missing-field null instead of the slice's actual stream.
-            $has_streaming_comparison ||=
-                _has_streaming_comparison($cond);
+            # Stream-valued leaves can also be nested below an outer
+            # or/and; the scalar predicate cannot preserve their cardinality.
+            $has_streaming_predicate ||=
+                _has_streaming_predicate($cond);
 
             # A nonliteral comparison RHS is a filter, not a string literal.
             # The scalar legacy predicate interprets .b and empty as the
@@ -1257,7 +1265,7 @@ sub apply {
                 ? JQ::Lite::Util::_strip_wrapping_parens($select_rhs) : '';
             my $has_filter_rhs_comparison = defined($select_op)
                 && $normalized_rhs =~ /\A(?:\.|empty\b)/;
-            $use_streaming_eval ||= $has_streaming_comparison
+            $use_streaming_eval ||= $has_streaming_predicate
                 || $has_filter_rhs_comparison;
 
             VALUE: for my $value (@results) {
@@ -1270,7 +1278,7 @@ sub apply {
                 # A legacy-only predicate remains on its established scalar
                 # path; reached legacy infix leaves in a stream are evaluated
                 # at the leaf instead of eagerly visiting the whole condition.
-                unless ($has_filter_rhs_comparison || $has_streaming_comparison) {
+                unless ($has_filter_rhs_comparison || $has_streaming_predicate) {
                     $simple = JQ::Lite::Util::_evaluate_condition($value, $cond) ? 1 : 0;
                 }
                 if ($use_streaming_eval) {
@@ -1307,7 +1315,7 @@ sub apply {
                     }
                     # An empty comparison stream cannot select the input.
                     # Never resurrect a value via legacy scalar fallback.
-                    next VALUE if $has_streaming_comparison
+                    next VALUE if $has_streaming_predicate
                         || $has_filter_rhs_comparison;
                 }
 
