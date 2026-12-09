@@ -4990,3 +4990,18 @@
 {"name":"slice-bound-dot-quoted-colon-empty","input":{"a":true},"filter":"[.a[0:(.\"x:y\" | empty)]]","status":"compatible","expected":"ok"}
 {"name":"slice-bound-quoted-source-colon-end","input":{"a:b":[1,2,3],"x:y":2},"filter":"[.\"a:b\"[0:.\"x:y\"]]","status":"compatible","expected":"ok"}
 {"name":"slice-bound-root-dot-quoted-colon","input":{},"filter":"[.[0:.\"x:y\"]?]","status":"compatible","expected":"ok"}
+{"name":"logical-comparison-direct-computed-control","input":{"i":0},"filter":".a != .b[.i]","status":"compatible","expected":"ok"}
+{"name":"logical-comparison-computed-null","input":{"i":0},"filter":"false or .a != .b[.i]","status":"compatible","expected":"ok"}
+{"name":"logical-comparison-select-computed-null","input":{"i":0},"filter":"select(false or .a != .b[.i])","status":"compatible","expected":"ok"}
+{"name":"logical-comparison-computed-index","input":{"i":1,"a":2,"b":[1,2]},"filter":"true and .a == .b[.i]","status":"compatible","expected":"ok"}
+{"name":"logical-comparison-literal-index-control","input":{"i":1,"a":2,"b":[1,2]},"filter":"true and .a == .b[1]","status":"compatible","expected":"ok"}
+{"name":"logical-comparison-computed-optional-empty","input":{"i":0,"b":3},"filter":"false or .a != .b[.i]?","status":"compatible","expected":"ok"}
+{"name":"logical-comparison-iterator-empty","input":{"b":[]},"filter":"false or .a != .b[]","status":"compatible","expected":"ok"}
+{"name":"logical-comparison-select-iterator-empty","input":{"b":[]},"filter":"select(false or .a != .b[])","status":"compatible","expected":"ok"}
+{"name":"logical-comparison-iterator-ordered","input":{"a":1,"b":[1,2,1]},"filter":"false or .a != .b[]","status":"compatible","expected":"ok"}
+{"name":"logical-comparison-select-iterator-multiple","input":{"a":1,"b":[2,1,3]},"filter":"select(false or .a != .b[])","status":"compatible","expected":"ok"}
+{"name":"logical-comparison-iterator-and","input":{"a":1,"b":[1,2]},"filter":"true and .a == .b[]","status":"compatible","expected":"ok"}
+{"name":"logical-comparison-iterator-spaced-optional","input":{"b":3},"filter":"select(false or .a != .b[ ]?)","status":"compatible","expected":"ok"}
+{"name":"logical-comparison-iterator-comma-branch","input":{"a":1,"b":[1,2]},"filter":"false or .a != .b[], 42","status":"compatible","expected":"ok"}
+{"name":"logical-comparison-iterator-short-circuit","input":{"b":3},"filter":"true or .a != .b[]","status":"compatible","expected":"ok"}
+{"name":"logical-comparison-grouped-suffix-control","input":{},"filter":"(if false or true then [2,3] else [] end)[]","status":"compatible","expected":"ok"}

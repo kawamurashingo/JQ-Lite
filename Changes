@@ -5,6 +5,7 @@
     - Preserve grouped literals in nested predicates and nulls in dotted literal indexing after slices, matching jq 1.7.
     - Evaluate grouped getpath comparisons and dotted computed slice indexes without dropping null or inventing results for empty streams.
     - Split computed slice bounds at the top-level colon, preserving colons in quoted keys.
+    - Preserve computed selectors and ordered iterator streams in logical comparisons.
     - Include the selected jq 1.7 semantic corrections and migration guidance accumulated in the developer checkpoints below.
     - Propose 3.01 to sort above the observed 3.00_03 Actions exposure under Perl version ordering; public-version approval remains pending.
     - Preserve raw PAUSE receipt evidence privately and record the bounded cross-source reconciliation; human history acknowledgement and publication approval remain outstanding.

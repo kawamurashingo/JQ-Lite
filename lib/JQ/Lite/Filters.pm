@@ -8,8 +8,8 @@ use JQ::Lite::Util ();
 use JQ::Lite::Value ();
 use JQ::Lite::Builtin ();
 
-# Logical chains with slice, empty or grouped fallback comparison
-# operands need the existing stream-aware boolean evaluator. Ordinary
+# Logical chains with stream-valued comparison operands need the existing
+# stream-aware boolean evaluator. Ordinary
 # v2 predicates retain their established scalar path.
 sub _is_grouped_stream_operand {
     my ($raw) = @_;
@@ -68,6 +68,13 @@ sub _has_streaming_comparison {
         $operand =~ s/^\s+|\s+$//g;
         return 1 if $operand eq 'empty';
         return 1 if _is_grouped_stream_operand($raw_operand);
+        # Computed and iterator paths may emit zero or multiple values.
+        # The legacy predicate collapses them or treats their text as a literal.
+        my $steps = $operand =~ /\A\./
+            ? JQ::Lite::Util::_parse_v3_literal_iterator_path($operand) : undef;
+        return 1 if $steps && grep {
+            $_->[0] =~ /\A(?:computed_root|computed_context|iterator)\z/
+        } @$steps;
         return 1 if JQ::Lite::Util::_is_complete_simple_bracket_slice(
             $operand
         );
@@ -79,6 +86,14 @@ sub _has_streaming_comparison {
         return 1 if defined $chain_slice;
     }
     return 0;
+}
+
+sub _is_streaming_logical_comparison {
+    my ($expr) = @_;
+    return 0 unless $expr =~ /\b(?:or|and)\b/;
+    return (JQ::Lite::Util::_split_top_level_keyword($expr, 'or') > 1
+        || JQ::Lite::Util::_split_top_level_keyword($expr, 'and') > 1)
+        && _has_streaming_comparison($expr);
 }
 
 sub apply {
@@ -158,6 +173,7 @@ sub apply {
                     # e.g. .items[][0]? before the visitor sees it.
                     if ($filter !~ /^\s*[\[{(]/
                         && index($filter, '|=') < 0
+                        && !_is_streaming_logical_comparison($filter)
                         && !JQ::Lite::Util::_parse_v3_literal_iterator_path($filter))
                     {
                         my ($values, $ok) = JQ::Lite::Util::_evaluate_value_expression($self, $item, $filter);
@@ -851,16 +867,10 @@ sub apply {
             }
         }
 
-        # Nested slice, empty and grouped-fallback comparisons inside
+        # Nested stream-valued comparisons inside
         # "or"/"and" need stream semantics at each leaf. The legacy scalar
         # condition helper can misclassify filter operands as literals.
-        my @or_parts =
-            JQ::Lite::Util::_split_top_level_keyword($normalized, 'or');
-        my @and_parts =
-            JQ::Lite::Util::_split_top_level_keyword($normalized, 'and');
-        if ((@or_parts > 1 || @and_parts > 1)
-            && _has_streaming_comparison($normalized))
-        {
+        if (_is_streaming_logical_comparison($normalized)) {
             @next_results = ();
             for my $item (@results) {
                 JQ::Lite::Util::_emit_slice_bound_stream(

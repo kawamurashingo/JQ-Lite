@@ -80,8 +80,8 @@ sub parse_ast {
 }
 
 # Keep suffix eligibility identical for standalone filters and comma branches.
-# Dotted paths own their iterators; comparisons/alternatives may have [] as
-# their right operand rather than as a suffix.
+# Dotted paths own their iterators; comparisons, logical chains and
+# alternatives may have [] on their right operand rather than as a suffix.
 sub _nonpath_iterator_suffix {
     my ($part) = @_;
     return if $part =~ /^\s*\./s;
@@ -90,6 +90,9 @@ sub _nonpath_iterator_suffix {
     return if defined $comparison_operator;
     return unless $part =~ /^(.*?)\s*\[\s*\](\?)?\s*$/s;
     my ($filter, $optional) = ($1, $2);
+    for my $keyword (qw(or and)) {
+        return if JQ::Lite::Util::_split_top_level_keyword($part, $keyword) > 1;
+    }
     # The []/? suffix belongs to the *right operand* of a top-level
     # fallback, not to the fallback's complete result. Reuse the existing
     # quote/bracket-aware operator scanner rather than checking only a
