@@ -79,30 +79,6 @@ sub parse_ast {
     return JQ::Lite::AST->pipeline(@filters);
 }
 
-# Keep suffix eligibility identical for standalone filters and comma branches.
-# Dotted paths own their iterators; comparisons/alternatives may have [] as
-# their right operand rather than as a suffix.
-sub _nonpath_iterator_suffix {
-    my ($part) = @_;
-    return if $part =~ /^\s*\./s;
-    my (undef, $comparison_operator)
-        = JQ::Lite::Util::_split_top_level_comparison($part);
-    return if defined $comparison_operator;
-    return unless $part =~ /^(.*?)\s*\[\s*\](\?)?\s*$/s;
-    my ($filter, $optional) = ($1, $2);
-    # The []/? suffix belongs to the *right operand* of a top-level
-    # fallback, not to the fallback's complete result. Reuse the existing
-    # quote/bracket-aware operator scanner rather than checking only a
-    # trailing // token in the extracted prefix.
-    my ($fallback_left) =
-        JQ::Lite::Util::_split_top_level_operator($part, '//');
-    return if defined $fallback_left;
-    $filter =~ s/\s+$//;
-    return if $filter !~ /\S/ || $filter =~ /\Atry\b/
-        || $filter =~ m{(?:[=!<>]|//)\z};
-    return ($filter, defined $optional ? '.[]?' : '.[]');
-}
-
 sub parse_query {
     my ($query) = @_;
 
@@ -128,7 +104,7 @@ sub parse_query {
             for my $sequence_part (@sequence_parts) {
                 $sequence_part =~ s/^\s+|\s+$//g;
                 my ($filter, $iterator)
-                    = _nonpath_iterator_suffix($sequence_part);
+                    = JQ::Lite::Util::_nonpath_iterator_suffix($sequence_part);
                 $sequence_part = "($filter | $iterator)"
                     if defined $iterator;
             }
@@ -136,7 +112,7 @@ sub parse_query {
             next;
         }
 
-        my ($filter, $iterator) = _nonpath_iterator_suffix($part);
+        my ($filter, $iterator) = JQ::Lite::Util::_nonpath_iterator_suffix($part);
         if (defined $iterator) {
             push @iterator_expanded, $filter, $iterator;
         }

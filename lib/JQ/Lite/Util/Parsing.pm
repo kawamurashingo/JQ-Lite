@@ -1751,6 +1751,33 @@ sub _split_conditional_rhs_fallback {
     return _split_top_level_operator($rhs, '//');
 }
 
+# Keep suffix eligibility identical for standalone filters and comma branches.
+# Dotted paths own their iterators; comparisons, logical chains and
+# alternatives may have [] on their right operand rather than as a suffix.
+sub _nonpath_iterator_suffix {
+    my ($part) = @_;
+    return if $part =~ /^\s*\./s;
+    my (undef, $comparison_operator)
+        = _split_top_level_comparison($part);
+    return if defined $comparison_operator;
+    return unless $part =~ /^(.*?)\s*\[\s*\](\?)?\s*$/s;
+    my ($filter, $optional) = ($1, $2);
+    for my $keyword (qw(or and)) {
+        return if _split_top_level_keyword($part, $keyword) > 1;
+    }
+    # The []/? suffix belongs to the *right operand* of a top-level
+    # fallback, not to the fallback's complete result. Reuse the existing
+    # quote/bracket-aware operator scanner rather than checking only a
+    # trailing // token in the extracted prefix.
+    my ($fallback_left) =
+        _split_top_level_operator($part, '//');
+    return if defined $fallback_left;
+    $filter =~ s/\s+$//;
+    return if $filter !~ /\S/ || $filter =~ /\Atry\b/
+        || $filter =~ m{(?:[=!<>]|//)\z};
+    return ($filter, defined $optional ? '.[]?' : '.[]');
+}
+
 # Boolean operators bind outside comparisons and arithmetic.
 # Keep their short-circuit behavior and emitted booleans in this scoped
 # stream evaluator rather than routing compound predicates to the scalar
@@ -2028,6 +2055,16 @@ sub _emit_slice_bound_stream {
         my $steps = _parse_v3_literal_iterator_path($copy);
         if ($steps) {
             $emit->($_) for _traverse_v3_field_iterator($context, $copy, $steps);
+            return;
+        }
+    }
+
+    # A complete non-path iterator operand (such as [1,2][]) belongs
+    # to this leaf. Use the parser's suffix rules before scalar fallback.
+    if ($self && $self->can('run_query') && $copy =~ /\[\s*\]\??\z/) {
+        my (undef, $iterator) = _nonpath_iterator_suffix($copy);
+        if (defined $iterator) {
+            $emit->($_) for $self->run_query(_encode_json($context), $copy);
             return;
         }
     }
