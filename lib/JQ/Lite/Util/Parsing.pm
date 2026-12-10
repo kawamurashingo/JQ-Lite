@@ -821,7 +821,7 @@ sub _split_extended_bracket_slice {
 
     my $steps = _strict_v3_literal_path_steps($source);
     if ($source eq '.' || ($steps && !grep {
-        $_->[0] ne 'field' && $_->[0] ne 'index'
+        $_->[0] !~ /\A(?:field|index|computed_root|computed_context)\z/
     } @$steps)) {
         return ($source, $body, $optional);
     }

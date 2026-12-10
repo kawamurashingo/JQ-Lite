@@ -2310,4 +2310,52 @@ subtest 'bare iterators retain logical operand stream cardinality' => sub {
     }
 };
 
+subtest 'computed slice sources and constructor predicate streams' => sub {
+    my $json = JSON::PP->new;
+    for my $case (
+        ['{"i":0}', '[.a[.i][0:1]]',
+            '[[null]]', 'slice-null-array'],
+        ['{"i":0}', '{x:.a[.i][0:1]}',
+            '[{"x":null}]', 'slice-null-object'],
+        ['{"i":0}', '.a[.i][0:1] == null',
+            '[true]', 'slice-null-comparison'],
+        ['{"i":0}', 'select(.a[.i][0:1] == null)',
+            '[{"i":0}]', 'slice-null-select'],
+        ['{"i":1,"a":[[0],[2,3]]}', '[.a[.i][0:1]]',
+            '[[[2]]]', 'slice-numeric'],
+        ['{"key":"a","a":[1,2]}', '[.[.key][0:1]]',
+            '[[[1]]]', 'slice-root-key'],
+        ['{"i":0,"stop":2,"a":[[0,1,2,3]]}', '[.a[.i][1:.stop]]',
+            '[[[1]]]', 'slice-original-bounds'],
+        ['{"i":0,"a":42}', '[.a[.i][0:empty]]',
+            '[[]]', 'slice-bound-empty'],
+        ['{"i":0,"a":42}', '[.a[.i]?[0:1]]',
+            '[[]]', 'slice-source-optional-empty'],
+        ['{"i":0,"a":[false]}', '[.a[.i][0:1]?]',
+            '[[]]', 'slice-optional-target'],
+        ['{"i":0,"a":[[{"b":3},{"b":4}]]}', '[.a[.i][0:1][0].b]',
+            '[[3]]', 'slice-chain'],
+        ['{"i":0}', '{x:(false or .a != .b[.i])}',
+            '[{"x":false}]', 'predicate-object'],
+        ['{"i":0}', '[false or .a != .b[.i]]',
+            '[[false]]', 'predicate-array'],
+        ['{"b":[]}', '[false or .b[]?, 42]',
+            '[[42]]', 'predicate-empty-array'],
+        ['{"b":[]}', '{x:(false or .b[]?), y:42}',
+            '[]', 'predicate-empty-object'],
+        ['{"a":1,"b":[2,1,3]}', '{x:(false or .a != .b[])}',
+            '[{"x":true},{"x":false},{"x":true}]', 'predicate-ordered-object'],
+        ['{"b":[false,1,null,true]}', '[false or .b[]]',
+            '[[false,true,false,true]]', 'predicate-ordered-array'],
+        ['{"b":3}', '{x:(true or .b[])}',
+            '[{"x":true}]', 'predicate-short-circuit'],
+        ['{}', '{x:(false or true), y:[1,2]}',
+            '[{"x":true,"y":[1,2]}]', 'predicate-ordinary-control'],
+    ) {
+        my ($input, $filter, $expected, $name) = @$case;
+        is_deeply([$jq->run_query($input, $filter)],
+            $json->decode($expected), $name);
+    }
+};
+
 done_testing;

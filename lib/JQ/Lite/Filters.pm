@@ -105,6 +105,22 @@ sub _is_streaming_logical_predicate {
         && _has_streaming_predicate($expr);
 }
 
+# A constructor member is a filter stream. Keep the existing value
+# shortcuts except where an audited logical predicate needs full dispatch.
+sub _evaluate_constructor_member {
+    my ($self, $item, $expression) = @_;
+    my $copy = JQ::Lite::Util::_strip_wrapping_parens($expression);
+    unless (_is_streaming_logical_predicate($copy)) {
+        my ($values, $ok) = JQ::Lite::Util::_evaluate_value_expression(
+            $self, $item, $expression
+        );
+        return @$values if $ok;
+    }
+    return $self->run_query(
+        JQ::Lite::Util::_encode_json($item), $expression
+    );
+}
+
 sub apply {
     my ($self, $part, $results_ref, $out_ref) = @_;
 
@@ -1020,16 +1036,10 @@ sub apply {
                     $element =~ s/^\s+|\s+$//g;
                     next if $element eq '';
 
-                    my ($values, $ok) = JQ::Lite::Util::_evaluate_value_expression($self, $item, $element);
-                    if ($ok) {
-                        # An empty filter stream contributes no array element.
-                        push @built, @$values;
-                        next;
-                    }
-
-                    my $json = JQ::Lite::Util::_encode_json($item);
-                    my @outputs = $self->run_query($json, $element);
-                    push @built, @outputs;
+                    # An empty filter stream contributes no array element.
+                    push @built, _evaluate_constructor_member(
+                        $self, $item, $element
+                    );
                 }
 
                 push @next_results, \@built;
@@ -1068,13 +1078,9 @@ sub apply {
                     $value_expr =~ s/^\s+|\s+$//g;
                     next if $value_expr eq '';
 
-                    my ($values, $ok) = JQ::Lite::Util::_evaluate_value_expression(
+                    my @values = _evaluate_constructor_member(
                         $self, $item, $value_expr
                     );
-                    my @values = $ok ? @$values
-                        : $self->run_query(
-                            JQ::Lite::Util::_encode_json($item), $value_expr
-                        );
 
                     # jq emits an object for each combination of emitted
                     # field values. A zero-value field suppresses the entire
