@@ -2358,4 +2358,42 @@ subtest 'computed slice sources and constructor predicate streams' => sub {
     }
 };
 
+subtest 'conditional branch logical predicates preserve streams' => sub {
+    my $json = JSON::PP->new;
+    for my $case (
+        ['{"i":0}', 'if true then (false or .a != .b[.i]) else false end',
+            '[false]', 'then-computed'],
+        ['{"i":0}', 'if false then true else (false or .a != .b[.i]) end',
+            '[false]', 'else-computed'],
+        ['{"i":0}', 'if false then true elif true then (false or .a != .b[.i]) else true end',
+            '[false]', 'elif-computed'],
+        ['{"a":1,"b":[2,1,3]}', 'if true then (false or .a != .b[]) else null end',
+            '[true,false,true]', 'then-multiple'],
+        ['{"b":[false,1,null,true]}', 'if false then null else (true and .b[]) end',
+            '[false,true,false,true]', 'else-multiple'],
+        ['{"b":[]}', 'if true then (false or .b[]?) else 42 end',
+            '[]', 'then-empty'],
+        ['{"b":[]}', 'if false then 42 else (true and .b[]?) end',
+            '[]', 'else-empty'],
+        ['{"b":[]}', '[if true then (false or .b[]?) else 42 end, 7]',
+            '[[7]]', 'then-constructor'],
+        ['{}', 'if false then 42 else (false or 2 == (1, 2, 3)) end',
+            '[false,true,false]', 'else-grouped-stream'],
+        ['{"b":3}', 'if true then (true or .b[]) else false end',
+            '[true]', 'then-or-short-circuit'],
+        ['{"b":3}', 'if false then true else (false and .b[]) end',
+            '[false]', 'else-and-short-circuit'],
+        ['{}', 'if true then (false or true) else null end',
+            '[true]', 'ordinary-logic'],
+        ['{"a":3}', 'if false then null else (.a > 1) end',
+            '[true]', 'ordinary-compare'],
+        ['{"a":[{"b":1},{"b":2}]}', 'if true then .a.b else null end',
+            '[1,2]', 'retained-v2-array-projection'],
+    ) {
+        my ($input, $filter, $expected, $name) = @$case;
+        is_deeply([$jq->run_query($input, $filter)],
+            $json->decode($expected), $name);
+    }
+};
+
 done_testing;

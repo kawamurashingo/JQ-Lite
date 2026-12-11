@@ -5038,3 +5038,16 @@
 {"name":"computed-source-constructor-predicate-ordered-array","input":{"b":[false,1,null,true]},"filter":"[false or .b[]]","status":"compatible","expected":"ok"}
 {"name":"computed-source-constructor-predicate-short-circuit","input":{"b":3},"filter":"{x:(true or .b[])}","status":"compatible","expected":"ok"}
 {"name":"computed-source-constructor-predicate-ordinary-control","input":{},"filter":"{x:(false or true), y:[1,2]}","status":"compatible","expected":"ok"}
+{"name":"conditional-logical-stream-then-computed","input":{"i":0},"filter":"if true then (false or .a != .b[.i]) else false end","status":"compatible","expected":"ok"}
+{"name":"conditional-logical-stream-else-computed","input":{"i":0},"filter":"if false then true else (false or .a != .b[.i]) end","status":"compatible","expected":"ok"}
+{"name":"conditional-logical-stream-elif-computed","input":{"i":0},"filter":"if false then true elif true then (false or .a != .b[.i]) else true end","status":"compatible","expected":"ok"}
+{"name":"conditional-logical-stream-then-multiple","input":{"a":1,"b":[2,1,3]},"filter":"if true then (false or .a != .b[]) else null end","status":"compatible","expected":"ok"}
+{"name":"conditional-logical-stream-else-multiple","input":{"b":[false,1,null,true]},"filter":"if false then null else (true and .b[]) end","status":"compatible","expected":"ok"}
+{"name":"conditional-logical-stream-then-empty","input":{"b":[]},"filter":"if true then (false or .b[]?) else 42 end","status":"compatible","expected":"ok"}
+{"name":"conditional-logical-stream-else-empty","input":{"b":[]},"filter":"if false then 42 else (true and .b[]?) end","status":"compatible","expected":"ok"}
+{"name":"conditional-logical-stream-then-constructor","input":{"b":[]},"filter":"[if true then (false or .b[]?) else 42 end, 7]","status":"compatible","expected":"ok"}
+{"name":"conditional-logical-stream-else-grouped-stream","input":{},"filter":"if false then 42 else (false or 2 == (1, 2, 3)) end","status":"compatible","expected":"ok"}
+{"name":"conditional-logical-stream-then-or-short-circuit","input":{"b":3},"filter":"if true then (true or .b[]) else false end","status":"compatible","expected":"ok"}
+{"name":"conditional-logical-stream-else-and-short-circuit","input":{"b":3},"filter":"if false then true else (false and .b[]) end","status":"compatible","expected":"ok"}
+{"name":"conditional-logical-stream-ordinary-logic","input":{},"filter":"if true then (false or true) else null end","status":"compatible","expected":"ok"}
+{"name":"conditional-logical-stream-ordinary-compare","input":{"a":3},"filter":"if false then null else (.a > 1) end","status":"compatible","expected":"ok"}

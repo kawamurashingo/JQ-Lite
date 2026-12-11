@@ -8,114 +8,14 @@ use JQ::Lite::Util ();
 use JQ::Lite::Value ();
 use JQ::Lite::Builtin ();
 
-# Logical chains with stream-valued operands need the existing stream-aware
-# boolean evaluator. Ordinary v2 predicates retain their scalar path.
-sub _is_grouped_stream_operand {
-    my ($raw) = @_;
-    $raw =~ s/^\s+|\s+$//g;
-    my $copy = JQ::Lite::Util::_strip_wrapping_parens($raw);
-    return 0 if $copy eq $raw;
-    return 1 if JQ::Lite::Util::_is_scoped_try_stream_operand($copy);
-    return 1 if JQ::Lite::Util::_parse_if_expression($copy);
-    # Grouped getpath is a supported filter; scalar predicate fallback
-    # would compare its source text instead of the returned value.
-    return 1 if $copy =~ /\Agetpath\(.*\)\z/;
-    my @alternatives = JQ::Lite::Util::_split_top_level_commas($copy);
-    return 1 if @alternatives > 1 && !grep { !/\S/ } @alternatives;
-    my ($lhs, $rhs) =
-        JQ::Lite::Util::_split_top_level_operator($copy, '//');
-    return 1 if defined($lhs) && defined($rhs)
-        && $lhs =~ /\S/ && $rhs =~ /\S/;
-    my @stages = JQ::Lite::Util::_split_top_level_pipes($copy);
-    return 1 if @stages > 1 && !grep { !/\S/ } @stages;
-
-    # Grouped arithmetic is a filter operand too, not a literal string.
-    # Reuse the quote/bracket-aware splitters rather than interpreting
-    # signs in numeric literals or operators inside quoted field names.
-    for my $operator ('+', '-', '*', '/', '%') {
-        my ($left, $right) =
-            JQ::Lite::Util::_split_top_level_operator($copy, $operator);
-        return 1 if defined($left) && defined($right)
-            && $left =~ /\S/ && $right =~ /\S/;
-    }
-    return 0;
-}
-
-sub _has_streaming_predicate {
-    my ($expr, $logical_operand) = @_;
-    return 0 unless defined $expr;
-    my $copy = JQ::Lite::Util::_strip_wrapping_parens($expr);
-    $copy =~ s/^\s+|\s+$//g;
-
-    for my $operator ('or', 'and') {
-        my @parts = JQ::Lite::Util::_split_top_level_keyword(
-            $copy, $operator
-        );
-        if (@parts > 1) {
-            for my $part (@parts) {
-                return 1 if _has_streaming_predicate($part, 1);
-            }
-            return 0;
-        }
-    }
-
-    my ($lhs, $op, $rhs) =
-        JQ::Lite::Util::_split_top_level_comparison($copy);
-    if (!defined $op) {
-        # A bare iterator is also a stream inside a logical chain. Keep
-        # its empty, optional and multiple results distinct from false.
-        return 0 unless $logical_operand;
-        if ($copy !~ /\A\./) {
-            my (undef, $iterator) = JQ::Lite::Util::_nonpath_iterator_suffix($copy);
-            return defined $iterator;
-        }
-        my $steps = JQ::Lite::Util::_parse_v3_literal_iterator_path($copy);
-        return $steps && grep { $_->[0] eq 'iterator' } @$steps;
-    }
-    for my $raw_operand ($lhs, $rhs) {
-        my $operand = JQ::Lite::Util::_strip_wrapping_parens($raw_operand);
-        $operand =~ s/^\s+|\s+$//g;
-        return 1 if $operand eq 'empty';
-        return 1 if _is_grouped_stream_operand($raw_operand);
-        # Computed and iterator paths may emit zero or multiple values.
-        # The legacy predicate collapses them or treats their text as a literal.
-        my $steps = $operand =~ /\A\./
-            ? JQ::Lite::Util::_parse_v3_literal_iterator_path($operand) : undef;
-        return 1 if $steps && grep {
-            $_->[0] =~ /\A(?:computed_root|computed_context|iterator)\z/
-        } @$steps;
-        return 1 if JQ::Lite::Util::_is_complete_simple_bracket_slice(
-            $operand
-        );
-        return 1 if JQ::Lite::Util::_is_complete_indexed_source_bracket_slice(
-            $operand
-        );
-        my ($chain_slice) =
-            JQ::Lite::Util::_split_simple_bracket_slice_chain($operand);
-        return 1 if defined $chain_slice;
-    }
-    return 0;
-}
-
-sub _is_streaming_logical_predicate {
-    my ($expr) = @_;
-    return 0 unless $expr =~ /\b(?:or|and)\b/;
-    return (JQ::Lite::Util::_split_top_level_keyword($expr, 'or') > 1
-        || JQ::Lite::Util::_split_top_level_keyword($expr, 'and') > 1)
-        && _has_streaming_predicate($expr);
-}
-
-# A constructor member is a filter stream. Keep the existing value
-# shortcuts except where an audited logical predicate needs full dispatch.
+# Constructor members use the shared value evaluator for audited expressions
+# and fall back to general filter dispatch for the rest.
 sub _evaluate_constructor_member {
     my ($self, $item, $expression) = @_;
-    my $copy = JQ::Lite::Util::_strip_wrapping_parens($expression);
-    unless (_is_streaming_logical_predicate($copy)) {
-        my ($values, $ok) = JQ::Lite::Util::_evaluate_value_expression(
-            $self, $item, $expression
-        );
-        return @$values if $ok;
-    }
+    my ($values, $ok) = JQ::Lite::Util::_evaluate_value_expression(
+        $self, $item, $expression
+    );
+    return @$values if $ok;
     return $self->run_query(
         JQ::Lite::Util::_encode_json($item), $expression
     );
@@ -198,7 +98,7 @@ sub apply {
                     # e.g. .items[][0]? before the visitor sees it.
                     if ($filter !~ /^\s*[\[{(]/
                         && index($filter, '|=') < 0
-                        && !_is_streaming_logical_predicate($filter)
+                        && !JQ::Lite::Util::_is_streaming_logical_predicate($filter)
                         && !JQ::Lite::Util::_parse_v3_literal_iterator_path($filter))
                     {
                         my ($values, $ok) = JQ::Lite::Util::_evaluate_value_expression($self, $item, $filter);
@@ -895,7 +795,7 @@ sub apply {
         # Stream-valued operands inside
         # "or"/"and" need stream semantics at each leaf. The legacy scalar
         # condition helper can misclassify filter operands as literals.
-        if (_is_streaming_logical_predicate($normalized)) {
+        if (JQ::Lite::Util::_is_streaming_logical_predicate($normalized)) {
             @next_results = ();
             for my $item (@results) {
                 JQ::Lite::Util::_emit_slice_bound_stream(
@@ -1259,7 +1159,7 @@ sub apply {
             # Stream-valued leaves can also be nested below an outer
             # or/and; the scalar predicate cannot preserve their cardinality.
             $has_streaming_predicate ||=
-                _has_streaming_predicate($cond);
+                JQ::Lite::Util::_has_streaming_predicate($cond);
 
             # A nonliteral comparison RHS is a filter, not a string literal.
             # The scalar legacy predicate interprets .b and empty as the
@@ -2144,7 +2044,7 @@ sub _evaluate_comparison_operand {
     # Grouped alternatives and pipelines are comparison operands, not
     # outer defaults or pipeline stages. Reuse the stream visitor to
     # preserve their outputs before evaluating the left operand.
-    if (_is_grouped_stream_operand($expr)) {
+    if (JQ::Lite::Util::_is_grouped_stream_operand($expr)) {
         my @values;
         JQ::Lite::Util::_emit_slice_bound_stream(
             $self, $context, $copy, sub { push @values, $_[0] }
