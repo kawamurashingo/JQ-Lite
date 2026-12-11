@@ -899,6 +899,103 @@ sub _strict_v3_literal_path_steps {
     return [ map { ['field', $_] } split /\s*\./, $1 ];
 }
 
+# Logical chains with stream-valued operands need the existing stream-aware
+# boolean evaluator. Ordinary v2 predicates retain their scalar path.
+sub _is_grouped_stream_operand {
+    my ($raw) = @_;
+    $raw =~ s/^\s+|\s+$//g;
+    my $copy = _strip_wrapping_parens($raw);
+    return 0 if $copy eq $raw;
+    return 1 if _is_scoped_try_stream_operand($copy);
+    return 1 if _parse_if_expression($copy);
+    # Grouped getpath is a supported filter; scalar predicate fallback
+    # would compare its source text instead of the returned value.
+    return 1 if $copy =~ /\Agetpath\(.*\)\z/;
+    my @alternatives = _split_top_level_commas($copy);
+    return 1 if @alternatives > 1 && !grep { !/\S/ } @alternatives;
+    my ($lhs, $rhs) =
+        _split_top_level_operator($copy, '//');
+    return 1 if defined($lhs) && defined($rhs)
+        && $lhs =~ /\S/ && $rhs =~ /\S/;
+    my @stages = _split_top_level_pipes($copy);
+    return 1 if @stages > 1 && !grep { !/\S/ } @stages;
+
+    # Grouped arithmetic is a filter operand too, not a literal string.
+    # Reuse the quote/bracket-aware splitters rather than interpreting
+    # signs in numeric literals or operators inside quoted field names.
+    for my $operator ('+', '-', '*', '/', '%') {
+        my ($left, $right) =
+            _split_top_level_operator($copy, $operator);
+        return 1 if defined($left) && defined($right)
+            && $left =~ /\S/ && $right =~ /\S/;
+    }
+    return 0;
+}
+
+sub _has_streaming_predicate {
+    my ($expr, $logical_operand) = @_;
+    return 0 unless defined $expr;
+    my $copy = _strip_wrapping_parens($expr);
+    $copy =~ s/^\s+|\s+$//g;
+
+    for my $operator ('or', 'and') {
+        my @parts = _split_top_level_keyword(
+            $copy, $operator
+        );
+        if (@parts > 1) {
+            for my $part (@parts) {
+                return 1 if _has_streaming_predicate($part, 1);
+            }
+            return 0;
+        }
+    }
+
+    my ($lhs, $op, $rhs) =
+        _split_top_level_comparison($copy);
+    if (!defined $op) {
+        # A bare iterator is also a stream inside a logical chain. Keep
+        # its empty, optional and multiple results distinct from false.
+        return 0 unless $logical_operand;
+        if ($copy !~ /\A\./) {
+            my (undef, $iterator) = _nonpath_iterator_suffix($copy);
+            return defined $iterator;
+        }
+        my $steps = _parse_v3_literal_iterator_path($copy);
+        return $steps && grep { $_->[0] eq 'iterator' } @$steps;
+    }
+    for my $raw_operand ($lhs, $rhs) {
+        my $operand = _strip_wrapping_parens($raw_operand);
+        $operand =~ s/^\s+|\s+$//g;
+        return 1 if $operand eq 'empty';
+        return 1 if _is_grouped_stream_operand($raw_operand);
+        # Computed and iterator paths may emit zero or multiple values.
+        # The legacy predicate collapses them or treats their text as a literal.
+        my $steps = $operand =~ /\A\./
+            ? _parse_v3_literal_iterator_path($operand) : undef;
+        return 1 if $steps && grep {
+            $_->[0] =~ /\A(?:computed_root|computed_context|iterator)\z/
+        } @$steps;
+        return 1 if _is_complete_simple_bracket_slice(
+            $operand
+        );
+        return 1 if _is_complete_indexed_source_bracket_slice(
+            $operand
+        );
+        my ($chain_slice) =
+            _split_simple_bracket_slice_chain($operand);
+        return 1 if defined $chain_slice;
+    }
+    return 0;
+}
+
+sub _is_streaming_logical_predicate {
+    my ($expr) = @_;
+    return 0 unless $expr =~ /\b(?:or|and)\b/;
+    return (_split_top_level_keyword($expr, 'or') > 1
+        || _split_top_level_keyword($expr, 'and') > 1)
+        && _has_streaming_predicate($expr);
+}
+
 sub _evaluate_value_expression {
     my ($self, $context, $expr) = @_;
 
@@ -1325,10 +1422,13 @@ sub _evaluate_value_expression {
         }
     }
 
-    # Comparison values must preserve their filter streams in constructors
-    # and other value contexts instead of using the scalar expression path.
+    # Comparisons and stream-valued logical predicates need full filter
+    # dispatch, including in conditional branches and constructors. The
+    # scalar fallback loses zero/many results or compares filter source text.
     my (undef, $comparison_operator) = _split_top_level_comparison($copy);
-    if (defined($comparison_operator) && defined($self) && $self->can('run_query')) {
+    if (defined($self) && $self->can('run_query')
+        && (defined($comparison_operator) || _is_streaming_logical_predicate($copy)))
+    {
         my @values = $self->run_query(_encode_json($context), $copy);
         return (\@values, 1);
     }
