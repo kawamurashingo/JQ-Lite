@@ -819,12 +819,10 @@ sub _split_extended_bracket_slice {
     my ($start, $end) = _split_top_level_colon($body);
     return unless defined $end;
 
-    my $steps = _strict_v3_literal_path_steps($source);
-    if ($source eq '.' || ($steps && !grep {
-        $_->[0] !~ /\A(?:field|index|computed_root|computed_context)\z/
-    } @$steps)) {
-        return ($source, $body, $optional);
-    }
+    # Let the path visitor handle iterators too. An empty iterator yields
+    # no sources, while each missing field contributes one null.
+    return ($source, $body, $optional)
+        if $source eq '.' || _strict_v3_literal_path_steps($source);
     return ($source, $body, $optional)
         if _is_complete_simple_bracket_slice($source)
             || _is_complete_indexed_source_bracket_slice($source);
@@ -840,14 +838,14 @@ sub _is_complete_indexed_source_bracket_slice {
     return defined $source ? 1 : 0;
 }
 
-# Split a supported slice from its literal field/index suffix. Another
+# Split a supported slice from its field, index or iterator suffix. Another
 # terminal slice is handled above, so its bounds still see the ORIGINAL
 # input rather than the preceding slice's result.
 sub _split_simple_bracket_slice_chain {
     my ($expr) = @_;
     return unless defined $expr;
     my $quoted_field = qr/"(?:\\.|[^"\\])*"/;
-    my $bracket_step = qr/\[\s*(?:$quoted_field|-?\d+)\s*\]\??/;
+    my $bracket_step = qr/\[\s*(?:(?:$quoted_field|-?\d+)\s*)?\]\??/;
     my $suffix_step = qr/(?:\.[A-Za-z_]\w*\??|\.$quoted_field\??|(?:\.\s*)?$bracket_step)/;
     if ($expr =~ /\A(\..*?\]\??)((?:\s*$suffix_step)+)\z/s) {
         my ($slice, $suffix) = ($1, $2);

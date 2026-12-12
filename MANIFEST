@@ -287,6 +287,7 @@ t/v3_spaced_dotted_bracket_suffixes.t
 t/v3_spaced_computed_selector_brackets.t
 t/v3_optional_iterator.t
 t/v3_field_iterator_errors.t
+t/v3_iterator_slice_sources.t
 t/v3_intermediate_field_iterators.t
 t/v3_recurse_iterator_errors.t
 t/v3_standalone_iterator_errors.t
