@@ -1,0 +1,75 @@
+name: v3 performance baseline
+on:
+  pull_request:
+    branches: [v3-dev]
+    paths: ['.github/workflows/v3-performance-baseline.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 6880c30440b564480d9971d575179513e16ed51f
+          path: v2
+      - uses: actions/checkout@v4
+        with:
+          ref: 2e174ae965927bc2d951f2455c6630c4ae489770
+          path: v3
+      - name: Measure
+        shell: bash
+        run: |
+          set -eu
+          jq --version
+          perl -v
+          uname -a
+          lscpu
+          free -m
+          python3 - <<'PY'
+          import json, pathlib, subprocess, os, statistics, time, tempfile, random
+          root=pathlib.Path.cwd()
+          commands={'v2':['perl','-I'+str(root/'v2/lib'),str(root/'v2/bin/jq-lite')], 'v3':['perl','-I'+str(root/'v3/lib'),str(root/'v3/bin/jq-lite')], 'jq':['jq']}
+          for version in ('v2','v3'):
+              files=list((root/version/'lib').rglob('*.pm'))+[root/version/'bin/jq-lite']
+              print(json.dumps({'version':version,'runtime_files':len(files),'runtime_bytes':sum(p.stat().st_size for p in files)}))
+          rng=random.Random(963)
+          failed=False
+          with tempfile.TemporaryDirectory() as tmp:
+              tmp=pathlib.Path(tmp)
+              for target in (1024,1048576,10485760):
+                  row={'id':123,'value':7,'name':'example'}
+                  n=max(1,target//len(json.dumps(row)))
+                  data=[dict(row,id=i%1000) for i in range(n)]
+                  fixture=tmp/'input.json'
+                  fixture.write_text(json.dumps(data))
+                  for query in ('.[0].name','[.[] | select(.id > 100)]','map(.value) | add','sort_by(.id)'):
+                      samples={k:[] for k in commands}
+                      expected=None
+                      for trial in range(11):
+                          order=list(commands); rng.shuffle(order)
+                          for name in order:
+                              rss=tmp/'rss'
+                              start=time.perf_counter()
+                              try:
+                                  with fixture.open('rb') as source:
+                                      p=subprocess.run(['/usr/bin/time','-f','%M','-o',str(rss),*commands[name],'-c',query],stdin=source,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=60)
+                                  elapsed=(time.perf_counter()-start)*1000
+                                  if p.returncode: raise ValueError('exit '+str(p.returncode)+' '+p.stderr.decode(errors='replace')[:300])
+                                  actual=json.loads(p.stdout)
+                                  if expected is None: expected=actual
+                                  if actual!=expected: raise ValueError('output mismatch')
+                                  if trial: samples[name].append([elapsed,int(rss.read_text().strip())])
+                              except (ValueError,subprocess.TimeoutExpired) as e:
+                                  print(json.dumps({'error':str(e),'implementation':name,'query':query,'bytes':fixture.stat().st_size}))
+                                  failed=True
+                          if failed: break
+                      for name,values in samples.items():
+                          if values:
+                              print(json.dumps({'implementation':name,'query':query,'bytes':fixture.stat().st_size,'trials':len(values),'median_ms':statistics.median(x[0] for x in values),'median_peak_rss_kib':statistics.median(x[1] for x in values),'raw':values}))
+                      if failed: break
+                  if failed: break
+          if failed: raise SystemExit(1)
+          PY
