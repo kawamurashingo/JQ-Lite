@@ -892,7 +892,7 @@ sub _split_simple_bracket_slice_chain {
 # null and to raise errors on incompatible intermediate types.
 sub _strict_v3_literal_path_steps {
     my ($path) = @_;
-    my $steps = _parse_v3_literal_iterator_path($path);
+    my $steps = _parse_v3_literal_iterator_path($path, 1);
     return $steps if $steps;
     return undef unless defined($path)
         && $path =~ /\A\.([A-Za-z_]\w*(?:\s*\.[A-Za-z_]\w*)*)\z/;
@@ -966,7 +966,9 @@ sub _has_streaming_predicate {
     for my $raw_operand ($lhs, $rhs) {
         my $operand = _strip_wrapping_parens($raw_operand);
         $operand =~ s/^\s+|\s+$//g;
-        return 1 if $operand eq 'empty';
+        # Bound variables (including a bound null) must be evaluated
+        # as filters instead of compared to their source spelling.
+        return 1 if $operand eq 'empty' || $operand =~ /\A\$[A-Za-z_]\w*/;
         return 1 if _is_grouped_stream_operand($raw_operand);
         # Computed and iterator paths may emit zero or multiple values.
         # The legacy predicate collapses them or treats their text as a literal.

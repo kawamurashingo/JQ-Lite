@@ -856,7 +856,7 @@ sub _parse_v3_computed_selector_prefix {
 }
 
 sub _parse_v3_literal_iterator_path {
-    my ($path) = @_;
+    my ($path, $allow_grouped_index) = @_;
     return undef unless defined($path) && length($path);
 
     my $rest = $path;
@@ -985,6 +985,22 @@ sub _parse_v3_literal_iterator_path {
             return undef if length($inner_space) && $path !~ /\A\./;
             push @steps, ['iterator', $optional];
             $has_iterator = 1;
+        }
+        elsif ($allow_grouped_index && $path =~ /\A\./
+            && $rest =~ s/\A\s*\[\s*((?:\(\s*)+)(-?(?:0|[1-9]\d*))((?:\s*\))+)
+                \s*\](\?)?//x)
+        {
+            # Scoped slice sources treat a grouped literal integer just
+            # like an ordinary numeric index. Do not rewrite arbitrary
+            # selectors; in particular (empty) must still yield no result.
+            my ($opens, $index, $closes, $optional) =
+                ($1, $2, $3, defined($4) ? 1 : 0);
+            return undef unless ($opens =~ tr/(//) == ($closes =~ tr/)//);
+            return undef unless @steps || $path =~ /\A\.\s*\[/;
+            push @steps, ['index', 0 + $index, $optional];
+            $has_optional_numeric_index = 1 if $optional;
+            $has_strict_negative_index = 1 if $index < 0 && !$optional;
+            $has_strict_positive_index = 1 if $index >= 0 && !$optional;
         }
         elsif ($rest =~ s/\A\[\s*(-?\d+)\s*\](\?)?//) {
             # jq permits whitespace on either side of a literal numeric

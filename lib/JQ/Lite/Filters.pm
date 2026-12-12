@@ -124,16 +124,24 @@ sub apply {
         # support for variable references like $var or $var.path
         if ($normalized =~ /^\$(\w+)(.*)$/s) {
             my ($var_name, $suffix) = ($1, $2 // '');
-            for my $item (@results) {
-                my @values = JQ::Lite::Util::_evaluate_variable_reference($self, $var_name, $suffix);
-                if (@values) {
-                    push @next_results, @values;
-                } else {
-                    push @next_results, undef;
+            my (undef, $operator) =
+                JQ::Lite::Util::_split_top_level_comparison($normalized);
+            # Do not swallow a complete comparison or stream-aware
+            # logical filter as if it were the variable's path suffix.
+            unless (defined($operator)
+                || JQ::Lite::Util::_is_streaming_logical_predicate($normalized))
+            {
+                for my $item (@results) {
+                    my @values = JQ::Lite::Util::_evaluate_variable_reference($self, $var_name, $suffix);
+                    if (@values) {
+                        push @next_results, @values;
+                    } else {
+                        push @next_results, undef;
+                    }
                 }
+                @$out_ref = @next_results;
+                return 1;
             }
-            @$out_ref = @next_results;
-            return 1;
         }
 
         # support for binding the current value to a variable: . as $x | ...

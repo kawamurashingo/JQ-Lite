@@ -2396,4 +2396,74 @@ subtest 'conditional branch logical predicates preserve streams' => sub {
     }
 };
 
+subtest 'bound variables in nested comparison predicates' => sub {
+    my $json = JSON::PP->new;
+    for my $case (
+        ['{}', '.a != $x',
+            '[false]', 'variable-direct', 'null'],
+        ['{}', 'false or .a != $x',
+            '[false]', 'variable-or', 'null'],
+        ['{}', 'select(false or .a != $x)',
+            '[]', 'variable-select', 'null'],
+        ['{"a":1}', 'select(false or .a != $x)',
+            '[{"a":1}]', 'variable-select-true', 'null'],
+        ['{}', 'true and ($x == .a)',
+            '[true]', 'variable-lhs-and', 'null'],
+        ['{}', '{matched:(false or .a != $x)}',
+            '[{"matched":false}]', 'variable-constructor', 'null'],
+        ['{}', 'if true then (false or .a != $x) else true end',
+            '[false]', 'variable-conditional', 'null'],
+        ['{"a":2}', 'false or .a == $x.v[1]',
+            '[true]', 'variable-value-path', '{"v":[1,2]}'],
+        ['{}', 'true or .a == $x.v[0]',
+            '[true]', 'variable-lazy-rhs', '{"v":[1,2]}'],
+    ) {
+        my ($input, $filter, $expected, $name, $binding) = @$case;
+        my $engine = defined($binding)
+            ? JQ::Lite->new(vars => { x => $json->allow_nonref->decode($binding) })
+            : $jq;
+        is_deeply([$engine->run_query($input, $filter)],
+            $json->decode($expected), $name);
+    }
+};
+
+subtest 'grouped integer slice sources preserve null and empty streams' => sub {
+    my $json = JSON::PP->new;
+    for my $case (
+        ['{}', '[.a[(0)][0:1]]',
+            '[[null]]', 'grouped-slice-array'],
+        ['{}', '{x:.a[(0)][0:1]}',
+            '[{"x":null}]', 'grouped-slice-object'],
+        ['{}', '.a[(0)][0:1] == null',
+            '[true]', 'grouped-slice-compare'],
+        ['{}', 'select(.a[(0)][0:1] == null)',
+            '[{}]', 'grouped-slice-select'],
+        ['{}', '[.a[0][0:1]]',
+            '[[null]]', 'grouped-slice-ungrouped-control'],
+        ['{}', '[.a[(empty)][0:1]]',
+            '[[]]', 'grouped-slice-empty-control'],
+        ['{"a":[[10,20],[30,40]]}', '[.a[ (( -1 )) ][0:1]]',
+            '[[[30]]]', 'grouped-slice-nested-parens'],
+        ['null', '[. [(0)][0:1]]',
+            '[[null]]', 'grouped-slice-spaced-root'],
+        ['{"a":4}', '[.a[(0)]?[0:1]]',
+            '[[]]', 'grouped-slice-optional-invalid'],
+        ['{}', '[.a[(0)]?[0:1]]',
+            '[[null]]', 'grouped-slice-optional-null'],
+        ['{"stop":2,"a":[[10,20,30]]}', '[.a[(0)][0:.stop]]',
+            '[[[10,20]]]', 'grouped-slice-bounds-original'],
+        ['{"a":[[10,20,30]]}', '[.a[(0)][0:2][1:2]]',
+            '[[[20]]]', 'grouped-slice-consecutive'],
+        ['{"a":[[{"b":7}]]}', '[.a[(0)][0:1][0].b]',
+            '[[7]]', 'grouped-slice-chain'],
+    ) {
+        my ($input, $filter, $expected, $name, $binding) = @$case;
+        my $engine = defined($binding)
+            ? JQ::Lite->new(vars => { x => $json->allow_nonref->decode($binding) })
+            : $jq;
+        is_deeply([$engine->run_query($input, $filter)],
+            $json->decode($expected), $name);
+    }
+};
+
 done_testing;
