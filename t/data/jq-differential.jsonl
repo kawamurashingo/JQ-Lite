@@ -5073,3 +5073,53 @@
 {"name":"v3-nested-operand-grouped-slice-bounds-original","input":{"stop":2,"a":[[10,20,30]]},"filter":"[.a[(0)][0:.stop]]","status":"compatible","expected":"ok"}
 {"name":"v3-nested-operand-grouped-slice-consecutive","input":{"a":[[10,20,30]]},"filter":"[.a[(0)][0:2][1:2]]","status":"compatible","expected":"ok"}
 {"name":"v3-nested-operand-grouped-slice-chain","input":{"a":[[{"b":7}]]},"filter":"[.a[(0)][0:1][0].b]","status":"compatible","expected":"ok"}
+{"name":"v3-iterator-slice-direct","input":{"a":[{}]},"filter":".a[].b[0:1]","status":"compatible","expected":"ok"}
+{"name":"v3-iterator-slice-array","input":{"a":[{}]},"filter":"[.a[].b[0:1]]","status":"compatible","expected":"ok"}
+{"name":"v3-iterator-slice-object","input":{"a":[{}]},"filter":"{x:.a[].b[0:1]}","status":"compatible","expected":"ok"}
+{"name":"v3-iterator-slice-compare","input":{"a":[{}]},"filter":".a[].b[0:1] == null","status":"compatible","expected":"ok"}
+{"name":"v3-iterator-slice-select","input":{"a":[{}]},"filter":"select(.a[].b[0:1] == null)","status":"compatible","expected":"ok"}
+{"name":"v3-iterator-slice-empty-array","input":{"a":[]},"filter":"[.a[].b[0:1]]","status":"compatible","expected":"ok"}
+{"name":"v3-iterator-slice-empty-object","input":{"a":[]},"filter":"{x:.a[].b[0:1]}","status":"compatible","expected":"ok"}
+{"name":"v3-iterator-slice-empty-compare","input":{"a":[]},"filter":".a[].b[0:1] == null","status":"compatible","expected":"ok"}
+{"name":"v3-iterator-slice-ordered","input":{"a":[{},{"b":[10,20]},{"b":null},{"b":"xy"}]},"filter":"[.a[].b[0:1]]","status":"compatible","expected":"ok"}
+{"name":"v3-iterator-slice-ordered-object","input":{"a":[{},{"b":[10,20]},{"b":null},{"b":"xy"}]},"filter":"{x:.a[].b[0:1]}","status":"compatible","expected":"ok"}
+{"name":"v3-iterator-slice-ordered-compare","input":{"a":[{},{"b":[10,20]},{"b":null},{"b":"xy"}]},"filter":"null == .a[].b[0:1]","status":"compatible","expected":"ok"}
+{"name":"v3-iterator-slice-ordered-select","input":{"a":[{},{"b":"x"},{}]},"filter":"select(.a[].b[0:1] == null)","status":"compatible","expected":"ok"}
+{"name":"v3-iterator-slice-logical","input":{"a":[{},{"b":[10,20]},{"b":null},{"b":"xy"}]},"filter":"false or .a[].b[0:1] == null","status":"compatible","expected":"ok"}
+{"name":"v3-iterator-slice-optional-iterator","input":{"a":3},"filter":"[.a[]?.b[0:1]]","status":"compatible","expected":"ok"}
+{"name":"v3-iterator-slice-optional-field","input":{"a":[1,{}]},"filter":"[.a[].b?[0:1]]","status":"compatible","expected":"ok"}
+{"name":"v3-iterator-slice-optional-slice","input":{"a":[{},{"b":42},{"b":"abc"}]},"filter":"[.a[].b[0:1]?]","status":"compatible","expected":"ok"}
+{"name":"v3-iterator-slice-empty-bound","input":{"a":4},"filter":"[.a[].b[empty:1]]","status":"compatible","expected":"ok"}
+{"name":"v3-iterator-slice-empty-end","input":{"a":[{}]},"filter":"[.a[].b[0:empty]]","status":"compatible","expected":"ok"}
+{"name":"v3-iterator-slice-bound-context","input":{"a":[{"b":"abc","end":1},{"b":[1,2,3]},{}],"end":2},"filter":"[.a[].b[0:.end]]","status":"compatible","expected":"ok"}
+{"name":"v3-iterator-slice-bound-order","input":{"a":["ab","cd"]},"filter":"[.a[][0:(1,2)]]","status":"compatible","expected":"ok"}
+{"name":"v3-iterator-slice-root","input":[null,[10,20],"ab"],"filter":"[.[][0:1]]","status":"compatible","expected":"ok"}
+{"name":"v3-iterator-slice-nested","input":{"a":[[{}],[],[{"b":"xy"}]]},"filter":"[.a[][].b[0:1]]","status":"compatible","expected":"ok"}
+{"name":"v3-iterator-slice-spaced","input":{"a":[{},{"b":"xy"}]},"filter":"[.a [ ] .b [0:1]]","status":"compatible","expected":"ok"}
+{"name":"v3-iterator-slice-computed","input":{"a":[{},{"b":"xyz"}],"key":"b"},"filter":"[.a[][.key][0:1]]","status":"compatible","expected":"ok"}
+{"name":"v3-iterator-slice-quoted","input":{"a":[{},{"b.c":"abc"}]},"filter":"[.a[][\"b.c\"][0:1]]","status":"compatible","expected":"ok"}
+{"name":"v3-iterator-slice-suffix","input":{"a":[{},{"b":[7,8]}]},"filter":"[.a[].b[0:1][0]]","status":"compatible","expected":"ok"}
+{"name":"v3-iterator-slice-consecutive","input":{"a":[{},{"b":"abc"}]},"filter":"[.a[].b[0:2][1:2]]","status":"compatible","expected":"ok"}
+{"name":"v3-iterator-slice-strict-iterator","input":{"a":4},"filter":"[.a[].b[0:1]?]","status":"compatible","expected":"runtime-error"}
+{"name":"v3-iterator-slice-strict-slice","input":{"a":[{"b":4}]},"filter":"[.a[]?.b[0:1]]","status":"compatible","expected":"runtime-error"}
+{"name":"v3-iterator-slice-strict-field","input":{"a":[4]},"filter":"[.a[].b[0:1]?]","status":"compatible","expected":"runtime-error"}
+{"name":"v3-iterator-slice-slice-before","input":{"a":[{},{"b":[10,20]}]},"filter":"[.a[0:2][].b[0:1]]","status":"compatible","expected":"ok"}
+{"name":"v3-iterator-slice-tail-key","input":{"a":[{},{"b":[10,20]}]},"filter":"[.a[0:2][].b]","status":"compatible","expected":"ok"}
+{"name":"v3-iterator-slice-tail-optional","input":{"a":[{},{"b":[10,20]},{"b":null},{"b":"xy"}]},"filter":"[.a[].b[0:1][]?]","status":"compatible","expected":"ok"}
+{"name":"v3-iterator-slice-tail-dotted","input":{"a":[{},{"b":[10,20]},{"b":null},{"b":"xy"}]},"filter":"[.a[].b[0:1] .[ ]?]","status":"compatible","expected":"ok"}
+{"name":"v3-iterator-slice-tail-two-optional","input":{"a":[{},{"b":[10,20]},{"b":null},{"b":"xy"}]},"filter":"[.a[].b[0:1]?[]?]","status":"compatible","expected":"ok"}
+{"name":"v3-iterator-slice-tail-empty","input":{"a":[1,2]},"filter":"[.a[0:0][]]","status":"compatible","expected":"ok"}
+{"name":"v3-iterator-slice-tail-strict","input":{"a":[{}]},"filter":"[.a[].b[0:1][]]","status":"compatible","expected":"runtime-error"}
+{"name":"v3-iterator-slice-tail-multiset","input":{"a":[[[1,2],[3]],[],[[4]]]},"filter":"[.a[0:3][][][]]","status":"compatible","expected":"ok"}
+{"name":"v3-iterator-slice-grouped-string","input":{"a":[{},{"b":[10,20]},{"b":null},{"b":"xy"}]},"filter":"[.a[] .[(\"b\")][0:1]]","status":"compatible","expected":"ok"}
+{"name":"v3-iterator-slice-grouped-string-spaced","input":{"a":[{},{"b(c)":"xy"}]},"filter":"[.a[] [ (( \"b(c)\" )) ][0:1]]","status":"compatible","expected":"ok"}
+{"name":"v3-iterator-slice-grouped-string-root","input":{"ab":"foo"},"filter":".[(\"ab\")][0:2]","status":"compatible","expected":"ok"}
+{"name":"v3-iterator-slice-grouped-optional","input":{"a":[1,{}]},"filter":"[.a[][(\"b\")]?[0:1]]","status":"compatible","expected":"ok"}
+{"name":"v3-iterator-slice-grouped-index","input":{"a":[[],[[10]]]},"filter":"[.a[][(0)][0:1]]","status":"compatible","expected":"ok"}
+{"name":"v3-iterator-slice-grouped-empty","input":{"a":[{},{}]},"filter":"[.a[][(empty)][0:1]]","status":"compatible","expected":"ok"}
+{"name":"v3-iterator-slice-tail-index","input":{"a":[[1],[2]]},"filter":"[.a[0:2][][0]]","status":"compatible","expected":"ok"}
+{"name":"v3-iterator-slice-tail-object","input":{"a":[{},{"b":42}]},"filter":"{x:.a[:2][].b}","status":"compatible","expected":"ok"}
+{"name":"v3-iterator-slice-tail-key-compare","input":{"a":[{},{"b":42}]},"filter":".a[:2][].b == null","status":"compatible","expected":"ok"}
+{"name":"v3-iterator-slice-object-iterator","input":{"a":{"one":{}}},"filter":"[.a[].b[0:1]]","status":"compatible","expected":"ok"}
+{"name":"v3-iterator-slice-empty-skips-source","input":{"a":4},"filter":"[.a[][empty][0:1]]","status":"compatible","expected":"ok"}
+{"name":"v3-iterator-slice-empty-quoted-key","input":{"a":[{"empty":"ab"},{}]},"filter":"[.a[][(\"empty\")][0:1]]","status":"compatible","expected":"ok"}

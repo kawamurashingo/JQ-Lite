@@ -856,7 +856,7 @@ sub _parse_v3_computed_selector_prefix {
 }
 
 sub _parse_v3_literal_iterator_path {
-    my ($path, $allow_grouped_index) = @_;
+    my ($path, $slice_path) = @_;
     return undef unless defined($path) && length($path);
 
     my $rest = $path;
@@ -910,6 +910,19 @@ sub _parse_v3_literal_iterator_path {
         $rest =~ s/\A\s+(?=\[\s*"(?:[^"\\]|\\.)*"\s*\])//s
             if $path =~ /\A\./;
 
+        # In slice sources, unwrap only known single selectors. Parentheses
+        # inside quoted keys are data. Preserve the optional marker for
+        # the normal field and index handlers.
+        if ($slice_path && $path =~ /\A\./
+            && $rest =~ /\A\s*\[\s*((?:\(\s*)+)
+                ("(?:[^"\\]|\\.)*"|-?(?:0|[1-9]\d*)|empty)
+                ((?:\s*\))+)\s*\]/xs)
+        {
+            my ($opens, $literal, $closes, $length) = ($1, $2, $3, $+[0]);
+            return undef unless ($opens =~ tr/(//) == ($closes =~ tr/)//);
+            substr($rest, 0, $length, "[$literal]");
+        }
+
         if ($rest =~ s/\A([A-Za-z_]\w*)(\?)?//) {
             # An optional field is distinct from an optional index and
             # suppresses only its own invalid lookup target type.
@@ -920,6 +933,10 @@ sub _parse_v3_literal_iterator_path {
             push @field_step, 1 if $optional;
             push @steps, \@field_step;
             $has_optional_field = 1 if $optional;
+        }
+        elsif ($slice_path && $rest =~ s/\A\s*\[\s*empty\s*\]\??//) {
+            push @steps, ['empty'];
+            $has_computed_key = 1;
         }
         # A simple computed selector [.key] can follow literal fields,
         # indices, or iterators. jq evaluates the selector against the
@@ -985,22 +1002,6 @@ sub _parse_v3_literal_iterator_path {
             return undef if length($inner_space) && $path !~ /\A\./;
             push @steps, ['iterator', $optional];
             $has_iterator = 1;
-        }
-        elsif ($allow_grouped_index && $path =~ /\A\./
-            && $rest =~ s/\A\s*\[\s*((?:\(\s*)+)(-?(?:0|[1-9]\d*))((?:\s*\))+)
-                \s*\](\?)?//x)
-        {
-            # Scoped slice sources treat a grouped literal integer just
-            # like an ordinary numeric index. Do not rewrite arbitrary
-            # selectors; in particular (empty) must still yield no result.
-            my ($opens, $index, $closes, $optional) =
-                ($1, $2, $3, defined($4) ? 1 : 0);
-            return undef unless ($opens =~ tr/(//) == ($closes =~ tr/)//);
-            return undef unless @steps || $path =~ /\A\.\s*\[/;
-            push @steps, ['index', 0 + $index, $optional];
-            $has_optional_numeric_index = 1 if $optional;
-            $has_strict_negative_index = 1 if $index < 0 && !$optional;
-            $has_strict_positive_index = 1 if $index >= 0 && !$optional;
         }
         elsif ($rest =~ s/\A\[\s*(-?\d+)\s*\](\?)?//) {
             # jq permits whitespace on either side of a literal numeric
@@ -1148,6 +1149,7 @@ sub _traverse_v3_field_iterator {
     # This still resolves selector errors before a preceding [] traversal.
     for (my $i = $#{$steps}; $i >= 0; --$i) {
         my $step = $steps->[$i];
+        return () if $step->[0] eq 'empty';
         if ($step->[0] eq 'computed_root'
             || $step->[0] eq 'computed_context')
         {
