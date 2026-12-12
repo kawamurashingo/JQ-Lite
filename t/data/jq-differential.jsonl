@@ -5051,3 +5051,25 @@
 {"name":"conditional-logical-stream-else-and-short-circuit","input":{"b":3},"filter":"if false then true else (false and .b[]) end","status":"compatible","expected":"ok"}
 {"name":"conditional-logical-stream-ordinary-logic","input":{},"filter":"if true then (false or true) else null end","status":"compatible","expected":"ok"}
 {"name":"conditional-logical-stream-ordinary-compare","input":{"a":3},"filter":"if false then null else (.a > 1) end","status":"compatible","expected":"ok"}
+{"name":"v3-nested-operand-variable-direct","input":{},"filter":".a != $x","status":"compatible","expected":"ok","cli_args":["--argjson","x","null"]}
+{"name":"v3-nested-operand-variable-or","input":{},"filter":"false or .a != $x","status":"compatible","expected":"ok","cli_args":["--argjson","x","null"]}
+{"name":"v3-nested-operand-variable-select","input":{},"filter":"select(false or .a != $x)","status":"compatible","expected":"ok","cli_args":["--argjson","x","null"]}
+{"name":"v3-nested-operand-variable-select-true","input":{"a":1},"filter":"select(false or .a != $x)","status":"compatible","expected":"ok","cli_args":["--argjson","x","null"]}
+{"name":"v3-nested-operand-variable-lhs-and","input":{},"filter":"true and ($x == .a)","status":"compatible","expected":"ok","cli_args":["--argjson","x","null"]}
+{"name":"v3-nested-operand-variable-constructor","input":{},"filter":"{matched:(false or .a != $x)}","status":"compatible","expected":"ok","cli_args":["--argjson","x","null"]}
+{"name":"v3-nested-operand-variable-conditional","input":{},"filter":"if true then (false or .a != $x) else true end","status":"compatible","expected":"ok","cli_args":["--argjson","x","null"]}
+{"name":"v3-nested-operand-variable-value-path","input":{"a":2},"filter":"false or .a == $x.v[1]","status":"compatible","expected":"ok","cli_args":["--argjson","x","{\"v\":[1,2]}"]}
+{"name":"v3-nested-operand-variable-lazy-rhs","input":{},"filter":"true or .a == $x.v[0]","status":"compatible","expected":"ok","cli_args":["--argjson","x","{\"v\":[1,2]}"]}
+{"name":"v3-nested-operand-grouped-slice-array","input":{},"filter":"[.a[(0)][0:1]]","status":"compatible","expected":"ok"}
+{"name":"v3-nested-operand-grouped-slice-object","input":{},"filter":"{x:.a[(0)][0:1]}","status":"compatible","expected":"ok"}
+{"name":"v3-nested-operand-grouped-slice-compare","input":{},"filter":".a[(0)][0:1] == null","status":"compatible","expected":"ok"}
+{"name":"v3-nested-operand-grouped-slice-select","input":{},"filter":"select(.a[(0)][0:1] == null)","status":"compatible","expected":"ok"}
+{"name":"v3-nested-operand-grouped-slice-ungrouped-control","input":{},"filter":"[.a[0][0:1]]","status":"compatible","expected":"ok"}
+{"name":"v3-nested-operand-grouped-slice-empty-control","input":{},"filter":"[.a[(empty)][0:1]]","status":"compatible","expected":"ok"}
+{"name":"v3-nested-operand-grouped-slice-nested-parens","input":{"a":[[10,20],[30,40]]},"filter":"[.a[ (( -1 )) ][0:1]]","status":"compatible","expected":"ok"}
+{"name":"v3-nested-operand-grouped-slice-spaced-root","input":null,"filter":"[. [(0)][0:1]]","status":"compatible","expected":"ok"}
+{"name":"v3-nested-operand-grouped-slice-optional-invalid","input":{"a":4},"filter":"[.a[(0)]?[0:1]]","status":"compatible","expected":"ok"}
+{"name":"v3-nested-operand-grouped-slice-optional-null","input":{},"filter":"[.a[(0)]?[0:1]]","status":"compatible","expected":"ok"}
+{"name":"v3-nested-operand-grouped-slice-bounds-original","input":{"stop":2,"a":[[10,20,30]]},"filter":"[.a[(0)][0:.stop]]","status":"compatible","expected":"ok"}
+{"name":"v3-nested-operand-grouped-slice-consecutive","input":{"a":[[10,20,30]]},"filter":"[.a[(0)][0:2][1:2]]","status":"compatible","expected":"ok"}
+{"name":"v3-nested-operand-grouped-slice-chain","input":{"a":[[{"b":7}]]},"filter":"[.a[(0)][0:1][0].b]","status":"compatible","expected":"ok"}
