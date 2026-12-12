@@ -24,6 +24,7 @@ jobs:
         run: |
           set -eu
           jq --version
+          test "$(jq --version)" = jq-1.7
           perl -v
           uname -a
           lscpu
@@ -47,10 +48,13 @@ jobs:
                   fixture.write_text(json.dumps(data))
                   for query in ('.[0].name','[.[] | select(.id > 100)]','map(.value) | add','sort_by(.id)'):
                       samples={k:[] for k in commands}
-                      expected=None
+                      reference=subprocess.run(commands['jq']+['-c',query],input=fixture.read_bytes(),stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=True,timeout=60)
+                      expected=json.loads(reference.stdout)
+                      invalid=set()
                       for trial in range(11):
                           order=list(commands); rng.shuffle(order)
                           for name in order:
+                              if name in invalid: continue
                               rss=tmp/'rss'
                               start=time.perf_counter()
                               try:
@@ -59,17 +63,14 @@ jobs:
                                   elapsed=(time.perf_counter()-start)*1000
                                   if p.returncode: raise ValueError('exit '+str(p.returncode)+' '+p.stderr.decode(errors='replace')[:300])
                                   actual=json.loads(p.stdout)
-                                  if expected is None: expected=actual
-                                  if actual!=expected: raise ValueError('output mismatch')
+                                  if actual!=expected: raise ValueError('output mismatch: expected '+repr(expected)[:300]+' actual '+repr(actual)[:300])
                                   if trial: samples[name].append([elapsed,int(rss.read_text().strip())])
                               except (ValueError,subprocess.TimeoutExpired) as e:
                                   print(json.dumps({'error':str(e),'implementation':name,'query':query,'bytes':fixture.stat().st_size}))
                                   failed=True
-                          if failed: break
+                                  invalid.add(name)
                       for name,values in samples.items():
-                          if values:
+                          if values and name not in invalid and len(values)==10:
                               print(json.dumps({'implementation':name,'query':query,'bytes':fixture.stat().st_size,'trials':len(values),'median_ms':statistics.median(x[0] for x in values),'median_peak_rss_kib':statistics.median(x[1] for x in values),'raw':values}))
-                      if failed: break
-                  if failed: break
           if failed: raise SystemExit(1)
           PY
