@@ -1414,6 +1414,28 @@ sub _traverse {
     return @stack;
 }
 
+# A path and numeric constant do not change across a select input stream.
+# Reuse the normal field visitor and comparison; other predicates keep their
+# existing parser/stream behavior. The prepared predicate lives only in select.
+sub _prepare_simple_select {
+    my ($path, $operator, $literal) = @_;
+    return unless $path =~ /\A\.[A-Za-z_][A-Za-z_0-9]*(?:\.[A-Za-z_][A-Za-z_0-9]*)*\z/
+        && $literal =~ /\A-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?\z/;
+    my $steps = _parse_v3_literal_iterator_path($path);
+    my $legacy_path = substr($path, 1);
+    my $right = _parse_literal_argument($literal);
+
+    return sub {
+        my @values = $steps
+            ? _traverse_v3_field_iterator($_[0], $path, $steps)
+            : _traverse($_[0], $legacy_path, { missing_object_null => 1 });
+        for my $left (@values) {
+            return 1 if _compare_values($left, $operator, $right);
+        }
+        return 0;
+    };
+}
+
 sub _evaluate_condition {
     my ($item, $cond) = @_;
 
