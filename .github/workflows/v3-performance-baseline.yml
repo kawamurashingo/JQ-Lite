@@ -15,11 +15,11 @@ permissions:
 jobs:
   benchmark:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        fixture_bytes: ${{ fromJSON((github.event_name == 'pull_request' || inputs.profile == 'full') && '[1024,1048576,10485760]' || '[1024]') }}
+        include: ${{ fromJSON((github.event_name == 'pull_request' || inputs.profile == 'full') && '[{"fixture_bytes":1024,"workload":"all"},{"fixture_bytes":1048576,"workload":"all"},{"fixture_bytes":10485760,"workload":"extract"},{"fixture_bytes":10485760,"workload":"filter"},{"fixture_bytes":10485760,"workload":"sum"},{"fixture_bytes":10485760,"workload":"sort"}]' || '[{"fixture_bytes":1024,"workload":"all"}]') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,6 +33,7 @@ jobs:
         shell: bash
         env:
           FIXTURE_BYTES: ${{ matrix.fixture_bytes }}
+          WORKLOAD: ${{ matrix.workload }}
         run: |
           set -eu
           jq --version
@@ -51,6 +52,14 @@ jobs:
           rng=random.Random(963)
           failed=False
           fixture_bytes=int(os.environ['FIXTURE_BYTES'])
+          queries={'extract':'.[0].name', 'filter':'[.[] | select(.id > 10)]',
+                   'sum':'map(.value) | add', 'sort':'sort_by(.id)'}
+          workload=os.environ['WORKLOAD']
+          selected=queries.values() if workload=='all' else [queries[workload]]
+          slow=fixture_bytes>=10485760
+          limit=75 if slow else 30
+          budget=675 if slow else 90
+          # 10 MiB jobs each run one query, so heavier cases cannot block each other.
           def timed_process(command, source, limit):
               # Reap GNU time and its interpreter child as one process group.
               with subprocess.Popen(command, stdin=source, stdout=subprocess.PIPE,
@@ -87,7 +96,7 @@ jobs:
                   data=[dict(row,id=i%1000) for i in range(n)]
                   fixture=tmp/'input.json'
                   fixture.write_text(json.dumps(data))
-                  for query in ('.[0].name','[.[] | select(.id > 10)]','map(.value) | add','sort_by(.id)'):
+                  for query in selected:
                       samples={k:[] for k in commands}
                       reference=subprocess.run(commands['jq']+['-c',query],input=fixture.read_bytes(),stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=True,timeout=60)
                       expected=json.loads(reference.stdout)
@@ -101,10 +110,10 @@ jobs:
                               start=time.perf_counter()
                               try:
                                   # Bound total time per implementation/workload, not just each trial.
-                                  remaining=90-used[name]
-                                  if remaining<=0: raise ValueError('90-second workload budget exhausted')
+                                  remaining=budget-used[name]
+                                  if remaining<=0: raise ValueError(f'{budget}-second workload budget exhausted')
                                   with fixture.open('rb') as source:
-                                      p=timed_process(['/usr/bin/time','-f','%M','-o',str(rss),*commands[name],'-c',query],source,min(30,remaining))
+                                      p=timed_process(['/usr/bin/time','-f','%M','-o',str(rss),*commands[name],'-c',query],source,min(limit,remaining))
                                   elapsed=(time.perf_counter()-start)*1000
                                   used[name]+=elapsed/1000
                                   if p.returncode: raise ValueError('exit '+str(p.returncode)+' '+p.stderr.decode(errors='replace')[:300])
@@ -112,7 +121,11 @@ jobs:
                                   if actual!=expected: raise ValueError('output mismatch: expected '+repr(expected)[:300]+' actual '+repr(actual)[:300])
                                   if trial: samples[name].append([elapsed,int(rss.read_text().strip())])
                               except (ValueError,subprocess.TimeoutExpired) as e:
-                                  print(json.dumps({'error':str(e),'implementation':name,'query':query,'bytes':fixture.stat().st_size}),flush=True)
+                                  error=str(e)
+                                  if isinstance(e, subprocess.TimeoutExpired):
+                                      constraint='workload budget' if remaining<limit else 'trial timeout'
+                                      error=f'{constraint}: {min(limit,remaining):.2f}s remaining in this trial'
+                                  print(json.dumps({'error':error,'implementation':name,'query':query,'bytes':fixture.stat().st_size,'completed_trials':len(samples[name]),'partial_samples':samples[name]}),flush=True)
                                   failed=True
                                   invalid.add(name)
                       for name,values in samples.items():
