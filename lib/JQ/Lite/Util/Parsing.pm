@@ -48,11 +48,12 @@ my %BRACKET_PAIRS = (
 my %BRACKET_CLOSING = reverse %BRACKET_PAIRS;
 
 sub _are_brackets_balanced {
-    my ($text) = @_;
+    my ($text, $terminal_square_ref) = @_;
 
     return 1 unless defined $text && length $text;
 
     my @stack;
+    my $square_open;
     my $string;
     my $escape = 0;
 
@@ -85,6 +86,8 @@ sub _are_brackets_balanced {
         }
 
         if (exists $BRACKET_PAIRS{$char}) {
+            $square_open = ($char eq '[' ? pos($text) - 1 : undef)
+                if $terminal_square_ref && !@stack;
             push @stack, $char;
             next;
         }
@@ -93,6 +96,11 @@ sub _are_brackets_balanced {
             return 0 unless @stack;
             my $open = pop @stack;
             return 0 unless $BRACKET_PAIRS{$open} eq $char;
+            if ($terminal_square_ref && !@stack && $char eq ']'
+                && pos($text) == length($text))
+            {
+                $$terminal_square_ref = $square_open;
+            }
             next;
         }
     }
@@ -808,13 +816,14 @@ sub _split_extended_bracket_slice {
     my ($expr) = @_;
     return unless defined $expr
         && !_is_complete_simple_bracket_slice($expr);
-    # Keep the established one-level nested bound grammar, but treat
-    # quoted strings as atomic tokens: a bracket or colon inside a key
-    # is data, not a structural delimiter.
-    my $atom = qr/(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^\[\]"'])/;
-    return unless $expr =~
-        /\A(\..*?)\s*\[((?:$atom|\[(?:$atom)*\])*)\](\?)?\z/s;
-    my ($source, $body, $optional) = ($1, $2, $3);
+    # Find the final outer square bracket using the balanced scanner;
+    # nested filters and quotes inside a key are not structural suffixes.
+    return unless $expr =~ /\A\..*\]\??\z/s;
+    my $optional = $expr =~ s/\?\z// ? '?' : undef;
+    my $open;
+    return unless _are_brackets_balanced($expr, \$open) && defined $open;
+    my $source = substr($expr, 0, $open);
+    my $body = substr($expr, $open + 1, length($expr) - $open - 2);
     $source =~ s/\s+$//;
     my ($start, $end) = _split_top_level_colon($body);
     return unless defined $end;
