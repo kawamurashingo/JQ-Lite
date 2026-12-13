@@ -5123,3 +5123,18 @@
 {"name":"v3-iterator-slice-object-iterator","input":{"a":{"one":{}}},"filter":"[.a[].b[0:1]]","status":"compatible","expected":"ok"}
 {"name":"v3-iterator-slice-empty-skips-source","input":{"a":4},"filter":"[.a[][empty][0:1]]","status":"compatible","expected":"ok"}
 {"name":"v3-iterator-slice-empty-quoted-key","input":{"a":[{"empty":"ab"},{}]},"filter":"[.a[][(\"empty\")][0:1]]","status":"compatible","expected":"ok"}
+{"name":"v3-deep-slice-bound-array-null","input":{"s":[1],"t":[0]},"filter":"[.a[0:.s[.t[0]]]]","status":"compatible","expected":"ok"}
+{"name":"v3-deep-slice-bound-object-null","input":{"s":[1],"t":[0]},"filter":"{x:.a[0:.s[.t[0]]]}","status":"compatible","expected":"ok"}
+{"name":"v3-deep-slice-bound-comparison-null","input":{"s":[1],"t":[0]},"filter":".a[0:.s[.t[0]]] == null","status":"compatible","expected":"ok"}
+{"name":"v3-deep-slice-bound-select-null","input":{"s":[1],"t":[0]},"filter":"select(.a[0:.s[.t[0]]] == null)","status":"compatible","expected":"ok"}
+{"name":"v3-deep-slice-bound-start","input":{"a":[0,1,2,3],"s":[1],"t":[0]},"filter":"[.a[.s[.t[0]]:3]]","status":"compatible","expected":"ok"}
+{"name":"v3-deep-slice-bound-end","input":{"a":[0,1,2,3],"s":[2],"t":[0]},"filter":"[.a[0:.s[.t[0]]]]","status":"compatible","expected":"ok"}
+{"name":"v3-deep-slice-bound-nested-empty","input":{"a":42,"s":[1],"t":[0]},"filter":"[.a[0:(empty | .s[.t[0]])]]","status":"compatible","expected":"ok"}
+{"name":"v3-deep-slice-bound-empty-start","input":{"a":42,"s":[1],"t":[0]},"filter":"[.a[(empty | .s[.t[0]]):1]]","status":"compatible","expected":"ok"}
+{"name":"v3-deep-slice-bound-multiple","input":{"s":[1],"t":[0]},"filter":"[.a[0:(.s[.t[0]], 2)]]","status":"compatible","expected":"ok"}
+{"name":"v3-deep-slice-bound-optional","input":{"a":42,"s":[1],"t":[0]},"filter":"[.a[0:.s[.t[0]]]?]","status":"compatible","expected":"ok"}
+{"name":"v3-deep-slice-bound-literal-key","input":{"s":[1],"t":{"x]:\"":0}},"filter":"[.a[0:.s[.t[\"x]:\\\"\"]]]]","status":"compatible","expected":"ok"}
+{"name":"v3-deep-slice-bound-selector-object","input":{"s":[1],"t":[0]},"filter":"[.a[0:({bound:.s[.t[0]]} | .bound)]]","status":"compatible","expected":"ok"}
+{"name":"v3-deep-slice-bound-previous-slice","input":{"a":[0,1,2,3],"s":[2],"t":[0]},"filter":"[.a[0:.s[.t[0]]][1:2]]","status":"compatible","expected":"ok"}
+{"name":"v3-deep-slice-bound-iterator-source","input":{"a":[{},{"b":[3,4]}],"s":[1],"t":[0]},"filter":"[.a[].b[0:.s[.t[0]]]]","status":"compatible","expected":"ok"}
+{"name":"v3-deep-slice-bound-post-index","input":{"a":[{"x":3},{"x":4}],"s":[1],"t":[0]},"filter":"[.a[0:.s[.t[0]]][0].x]","status":"compatible","expected":"ok"}

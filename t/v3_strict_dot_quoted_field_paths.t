@@ -2466,4 +2466,44 @@ subtest 'grouped integer slice sources preserve null and empty streams' => sub {
     }
 };
 
+subtest 'deeply nested slice bounds preserve value streams' => sub {
+    my $json = JSON::PP->new;
+    for my $case (
+        ['{"s":[1],"t":[0]}', '[.a[0:.s[.t[0]]]]',
+            '[[null]]', 'array-null'],
+        ['{"s":[1],"t":[0]}', '{x:.a[0:.s[.t[0]]]}',
+            '[{"x":null}]', 'object-null'],
+        ['{"s":[1],"t":[0]}', '.a[0:.s[.t[0]]] == null',
+            '[true]', 'comparison-null'],
+        ['{"s":[1],"t":[0]}', 'select(.a[0:.s[.t[0]]] == null)',
+            '[{"s":[1],"t":[0]}]', 'select-null'],
+        ['{"a":[0,1,2,3],"s":[1],"t":[0]}', '[.a[.s[.t[0]]:3]]',
+            '[[[1,2]]]', 'start'],
+        ['{"a":[0,1,2,3],"s":[2],"t":[0]}', '[.a[0:.s[.t[0]]]]',
+            '[[[0,1]]]', 'end'],
+        ['{"a":42,"s":[1],"t":[0]}', '[.a[0:(empty | .s[.t[0]])]]',
+            '[[]]', 'nested-empty'],
+        ['{"a":42,"s":[1],"t":[0]}', '[.a[(empty | .s[.t[0]]):1]]',
+            '[[]]', 'empty-start'],
+        ['{"s":[1],"t":[0]}', '[.a[0:(.s[.t[0]], 2)]]',
+            '[[null,null]]', 'multiple'],
+        ['{"a":42,"s":[1],"t":[0]}', '[.a[0:.s[.t[0]]]?]',
+            '[[]]', 'optional'],
+        ['{"s":[1],"t":{"x]:\\"":0}}', '[.a[0:.s[.t["x]:\\""]]]]',
+            '[[null]]', 'literal-key'],
+        ['{"s":[1],"t":[0]}', '[.a[0:({bound:.s[.t[0]]} | .bound)]]',
+            '[[null]]', 'selector-object'],
+        ['{"a":[0,1,2,3],"s":[2],"t":[0]}', '[.a[0:.s[.t[0]]][1:2]]',
+            '[[[1]]]', 'previous-slice'],
+        ['{"a":[{},{"b":[3,4]}],"s":[1],"t":[0]}', '[.a[].b[0:.s[.t[0]]]]',
+            '[[null,[3]]]', 'iterator-source'],
+        ['{"a":[{"x":3},{"x":4}],"s":[1],"t":[0]}', '[.a[0:.s[.t[0]]][0].x]',
+            '[[3]]', 'post-index'],
+    ) {
+        my ($input, $filter, $expected, $name) = @$case;
+        is_deeply([$jq->run_query($input, $filter)],
+            $json->decode($expected), $name);
+    }
+};
+
 done_testing;
