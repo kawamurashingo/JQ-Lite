@@ -192,7 +192,8 @@ def run_workload(commands, fixture, directory, query, trials, limit, budget, rng
             record = records[name]
             if record["status"] == "failed":
                 continue
-            remaining = min(limit, budget - used[name])
+            budget_left = budget - used[name]
+            remaining = min(limit, budget_left)
             started = time.perf_counter()
             try:
                 if remaining <= 0:
@@ -207,8 +208,15 @@ def run_workload(commands, fixture, directory, query, trials, limit, budget, rng
                     record["warmup"] = sample
             except (ValueError, OSError, subprocess.SubprocessError) as error:
                 record["status"] = "failed"
-                record["error"] = (f"timeout after {remaining:.3f}s" if isinstance(error, subprocess.TimeoutExpired)
-                                   else str(error))
+                if isinstance(error, subprocess.TimeoutExpired):
+                    reason = "workload_budget" if budget_left < limit else "trial_timeout"
+                    record["error"] = f"{reason}: timeout after {remaining:.3f}s"
+                else:
+                    reason = "workload_budget" if remaining <= 0 else "command_or_output"
+                    record["error"] = str(error)
+                record["failure_kind"] = reason
+                record["attempt_limit_seconds"] = max(0, remaining)
+                record["used_process_seconds"] = used[name]
                 record["failed_trial"] = trial
                 record["failed_attempt_wall_ms"] = (time.perf_counter() - started) * 1000
             finally:
@@ -229,6 +237,14 @@ def positive_int(value):
     if number <= 0:
         raise argparse.ArgumentTypeError("must be positive")
     return number
+
+
+def measurement_limits(fixture_bytes, trials, trial_timeout=None, workload_budget=None):
+    slow = fixture_bytes >= 10485760
+    limit = trial_timeout if trial_timeout is not None else (120 if slow else 30)
+    # Allow every requested large-input trial plus its warmup to finish.
+    budget = workload_budget if workload_budget is not None else ((trials + 1) * limit if slow else 90)
+    return limit, budget
 
 
 def positive_float(value):
@@ -261,9 +277,8 @@ def main():
     commands = {name: ["perl", "-I" + str(root / "lib"), str(root / "bin/jq-lite")]
                 for name, root in roots.items()}
     commands["jq"] = ["jq"]
-    slow = args.fixture_bytes >= 10485760
-    limit = args.trial_timeout or (75 if slow else 30)
-    budget = args.workload_budget or (675 if slow else 90)
+    limit, budget = measurement_limits(args.fixture_bytes, args.trials,
+                                      args.trial_timeout, args.workload_budget)
     report = {
         "schema_version": 1, "status": "running",
         "started_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
