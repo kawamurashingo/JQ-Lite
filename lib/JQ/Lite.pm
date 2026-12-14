@@ -4,10 +4,7 @@ use strict;
 use warnings;
 
 use JSON::PP ();
-
-use JQ::Lite::Evaluator;
-use JQ::Lite::Parser;
-use JQ::Lite::Runtime;
+use JQ::Lite::Error ();
 
 our $VERSION = '3.01';
 
@@ -43,11 +40,15 @@ sub run_query {
 sub _run_query_internal {
     my ($self, $json_text, $query) = @_;
 
+    # Load the engine only when a query needs it; construction stays cheap.
+    require JQ::Lite::Runtime;
     my $runtime = JQ::Lite::Runtime->new(owner => $self);
     my $data = $runtime->decode_input($json_text);
 
     return ($data) if !defined $query || $query =~ /^\s*\.\s*$/;
 
+    require JQ::Lite::Parser;
+    require JQ::Lite::Evaluator;
     my $ast = JQ::Lite::Parser::parse_ast($query);
     my $evaluator = JQ::Lite::Evaluator->new(runtime => $runtime);
     return $evaluator->evaluate($ast, $data);

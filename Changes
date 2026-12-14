@@ -1,5 +1,6 @@
 3.01  2026-11-01
     [Proposed stable candidate - NOT RELEASED; date is staging date]
+    - Defer private engine loading until querying, and general filters until needed, reducing startup work for construction, identity and named field paths.
     - Stage the practical-v2-baseline v3 candidate for final review; no new query features or dependencies.
     - Retain the documented new/run_query Library contract and CLI exit/output behavior with dedicated regression suites.
     - Preserve grouped literals in nested predicates and nulls in dotted literal indexing after slices, matching jq 1.7.
