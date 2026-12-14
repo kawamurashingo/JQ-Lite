@@ -7,6 +7,13 @@
   "workflow_url": "https://github.com/kawamurashingo/JQ-Lite/actions/runs/49393776485",
   "artifacts": [
     {
+      "id": 16812870700,
+      "name": "v3-performance-10485760-sum",
+      "digest": "sha256:cf998f83e6e318c172a04ed066718c88efc243aa158bce8c2ca94efaeb25b718",
+      "size_in_bytes": 5527,
+      "head_sha": "a1c30bbca9d94fd009c9bf1a76b2ffe55b9d525e"
+    },
+    {
       "id": 16810951137,
       "name": "v3-performance-10485760-filter",
       "digest": "sha256:3bbee63d7634453fdbf5d90d0a5e1e8d0a97954e2835c8cb8dc8038bcf1ffa73",
