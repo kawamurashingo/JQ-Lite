@@ -1182,6 +1182,11 @@ sub apply {
             $use_streaming_eval ||= $has_streaming_predicate
                 || $has_filter_rhs_comparison;
 
+            my $prepared = !$use_streaming_eval && defined($select_op)
+                ? JQ::Lite::Util::_prepare_simple_select(
+                    $select_lhs, $select_op, $select_rhs
+                ) : undef;
+
             VALUE: for my $value (@results) {
                 # Defer the scalar fallback only for stream-aware comparisons:
                 # an empty RHS must prevent evaluating an invalid LHS.
@@ -1193,7 +1198,8 @@ sub apply {
                 # path; reached legacy infix leaves in a stream are evaluated
                 # at the leaf instead of eagerly visiting the whole condition.
                 unless ($has_filter_rhs_comparison || $has_streaming_predicate) {
-                    $simple = JQ::Lite::Util::_evaluate_condition($value, $cond) ? 1 : 0;
+                    $simple = ($prepared ? $prepared->($value)
+                        : JQ::Lite::Util::_evaluate_condition($value, $cond)) ? 1 : 0;
                 }
                 if ($use_streaming_eval) {
                     my $json = JQ::Lite::Util::_encode_json($value);
