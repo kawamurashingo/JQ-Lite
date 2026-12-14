@@ -1,0 +1,1082 @@
+{
+  "schema_version": 1,
+  "status": "passed",
+  "started_utc": "2026-12-14T22:15:35.968457+00:00",
+  "protocol": {
+    "seed": 963,
+    "warmups": 1,
+    "trials": 10,
+    "requested_bytes": 1048576,
+    "trial_timeout_seconds": 30,
+    "workload_budget_seconds": 90,
+    "wall_scope": "launch through process exit; excludes Python JSON decoding and verification",
+    "rss_scope": "GNU time %M per CLI process, in KiB; excludes the Python harness",
+    "startup_scope": "identity query with tiny JSON I/O, without GNU time"
+  },
+  "workloads": {
+    "extract": {
+      "query": ".[0].name",
+      "implementations": {
+        "v2": {
+          "status": "passed",
+          "samples": [
+            {
+              "wall_ms": 874.9232870000014,
+              "peak_rss_kib": 27700
+            },
+            {
+              "wall_ms": 878.3527009999972,
+              "peak_rss_kib": 27724
+            },
+            {
+              "wall_ms": 881.2038979999954,
+              "peak_rss_kib": 27720
+            },
+            {
+              "wall_ms": 884.7425849999979,
+              "peak_rss_kib": 27724
+            },
+            {
+              "wall_ms": 874.9358369999953,
+              "peak_rss_kib": 27724
+            },
+            {
+              "wall_ms": 876.5492000000137,
+              "peak_rss_kib": 27692
+            },
+            {
+              "wall_ms": 879.1079120000092,
+              "peak_rss_kib": 27728
+            },
+            {
+              "wall_ms": 888.3172449999961,
+              "peak_rss_kib": 27772
+            },
+            {
+              "wall_ms": 881.7320910000035,
+              "peak_rss_kib": 27876
+            },
+            {
+              "wall_ms": 881.1803880000042,
+              "peak_rss_kib": 27720
+            }
+          ],
+          "warmup": {
+            "wall_ms": 879.3764830000015,
+            "peak_rss_kib": 27716
+          },
+          "completed_trials": 10,
+          "wall_ms": {
+            "median": 880.1441500000067,
+            "min": 874.9232870000014,
+            "max": 888.3172449999961,
+            "q1": 877.0000752500096,
+            "q3": 881.6000427500014
+          },
+          "peak_rss_kib": {
+            "median": 27724.0,
+            "min": 27692,
+            "max": 27876,
+            "q1": 27720.0,
+            "q3": 27727.0
+          }
+        },
+        "v3": {
+          "status": "passed",
+          "samples": [
+            {
+              "wall_ms": 889.6941259999949,
+              "peak_rss_kib": 28712
+            },
+            {
+              "wall_ms": 887.0091259999953,
+              "peak_rss_kib": 28724
+            },
+            {
+              "wall_ms": 881.2626969999968,
+              "peak_rss_kib": 28704
+            },
+            {
+              "wall_ms": 882.6055839999896,
+              "peak_rss_kib": 28720
+            },
+            {
+              "wall_ms": 885.6900480000007,
+              "peak_rss_kib": 28676
+            },
+            {
+              "wall_ms": 889.9535259999993,
+              "peak_rss_kib": 28848
+            },
+            {
+              "wall_ms": 885.8030960000036,
+              "peak_rss_kib": 28744
+            },
+            {
+              "wall_ms": 888.6532429999932,
+              "peak_rss_kib": 28740
+            },
+            {
+              "wall_ms": 883.2109140000028,
+              "peak_rss_kib": 28704
+            },
+            {
+              "wall_ms": 883.776312000009,
+              "peak_rss_kib": 28716
+            }
+          ],
+          "warmup": {
+            "wall_ms": 878.8307519999989,
+            "peak_rss_kib": 28768
+          },
+          "completed_trials": 10,
+          "wall_ms": {
+            "median": 885.7465720000022,
+            "min": 881.2626969999968,
+            "max": 889.9535259999993,
+            "q1": 883.3522635000044,
+            "q3": 888.2422137499937
+          },
+          "peak_rss_kib": {
+            "median": 28718.0,
+            "min": 28676,
+            "max": 28848,
+            "q1": 28706.0,
+            "q3": 28736.0
+          }
+        },
+        "jq": {
+          "status": "passed",
+          "samples": [
+            {
+              "wall_ms": 23.99472800000524,
+              "peak_rss_kib": 19144
+            },
+            {
+              "wall_ms": 23.897609999991687,
+              "peak_rss_kib": 19160
+            },
+            {
+              "wall_ms": 24.26612700000419,
+              "peak_rss_kib": 19224
+            },
+            {
+              "wall_ms": 24.627777999995715,
+              "peak_rss_kib": 19268
+            },
+            {
+              "wall_ms": 24.400911000000747,
+              "peak_rss_kib": 19192
+            },
+            {
+              "wall_ms": 23.28957000000287,
+              "peak_rss_kib": 19164
+            },
+            {
+              "wall_ms": 25.04976799998815,
+              "peak_rss_kib": 19224
+            },
+            {
+              "wall_ms": 25.714626000009844,
+              "peak_rss_kib": 19228
+            },
+            {
+              "wall_ms": 24.476724999999533,
+              "peak_rss_kib": 19152
+            },
+            {
+              "wall_ms": 25.026779999990367,
+              "peak_rss_kib": 19268
+            }
+          ],
+          "warmup": {
+            "wall_ms": 25.714554000003886,
+            "peak_rss_kib": 19256
+          },
+          "completed_trials": 10,
+          "wall_ms": {
+            "median": 24.43881800000014,
+            "min": 23.28957000000287,
+            "max": 25.714626000009844,
+            "q1": 24.062577750004976,
+            "q3": 24.927029499991704
+          },
+          "peak_rss_kib": {
+            "median": 19208.0,
+            "min": 19144,
+            "max": 19268,
+            "q1": 19161.0,
+            "q3": 19227.0
+          }
+        }
+      }
+    },
+    "filter": {
+      "query": "[.[] | select(.id > 10)]",
+      "implementations": {
+        "v2": {
+          "status": "passed",
+          "samples": [
+            {
+              "wall_ms": 1780.925676999999,
+              "peak_rss_kib": 46188
+            },
+            {
+              "wall_ms": 1799.9248839999923,
+              "peak_rss_kib": 46352
+            },
+            {
+              "wall_ms": 1795.7187640000002,
+              "peak_rss_kib": 46220
+            },
+            {
+              "wall_ms": 1791.0485090000066,
+              "peak_rss_kib": 46268
+            },
+            {
+              "wall_ms": 1796.3140439999847,
+              "peak_rss_kib": 46272
+            },
+            {
+              "wall_ms": 1785.1192800000035,
+              "peak_rss_kib": 46268
+            },
+            {
+              "wall_ms": 1799.3842930000028,
+              "peak_rss_kib": 46352
+            },
+            {
+              "wall_ms": 1798.0159509999964,
+              "peak_rss_kib": 46256
+            },
+            {
+              "wall_ms": 1795.238146999992,
+              "peak_rss_kib": 46272
+            },
+            {
+              "wall_ms": 1790.603128999976,
+              "peak_rss_kib": 46444
+            }
+          ],
+          "warmup": {
+            "wall_ms": 1796.0748210000047,
+            "peak_rss_kib": 46300
+          },
+          "completed_trials": 10,
+          "wall_ms": {
+            "median": 1795.478455499996,
+            "min": 1780.925676999999,
+            "max": 1799.9248839999923,
+            "q1": 1790.7144739999837,
+            "q3": 1797.5904742499933
+          },
+          "peak_rss_kib": {
+            "median": 46270.0,
+            "min": 46188,
+            "max": 46444,
+            "q1": 46259.0,
+            "q3": 46332.0
+          }
+        },
+        "v3": {
+          "status": "passed",
+          "samples": [
+            {
+              "wall_ms": 1583.9112870000065,
+              "peak_rss_kib": 47392
+            },
+            {
+              "wall_ms": 1579.723739000002,
+              "peak_rss_kib": 47336
+            },
+            {
+              "wall_ms": 1581.9411300000043,
+              "peak_rss_kib": 47428
+            },
+            {
+              "wall_ms": 1595.6674700000094,
+              "peak_rss_kib": 47348
+            },
+            {
+              "wall_ms": 1586.3451700000155,
+              "peak_rss_kib": 47240
+            },
+            {
+              "wall_ms": 1584.3055040000138,
+              "peak_rss_kib": 47212
+            },
+            {
+              "wall_ms": 1589.067970000002,
+              "peak_rss_kib": 47120
+            },
+            {
+              "wall_ms": 1592.783322999992,
+              "peak_rss_kib": 47216
+            },
+            {
+              "wall_ms": 1593.6876280000263,
+              "peak_rss_kib": 47180
+            },
+            {
+              "wall_ms": 1588.037734000011,
+              "peak_rss_kib": 47048
+            }
+          ],
+          "warmup": {
+            "wall_ms": 1590.3232520000047,
+            "peak_rss_kib": 47312
+          },
+          "completed_trials": 10,
+          "wall_ms": {
+            "median": 1587.1914520000132,
+            "min": 1579.723739000002,
+            "max": 1595.6674700000094,
+            "q1": 1584.0098412500083,
+            "q3": 1591.8544847499943
+          },
+          "peak_rss_kib": {
+            "median": 47228.0,
+            "min": 47048,
+            "max": 47428,
+            "q1": 47188.0,
+            "q3": 47345.0
+          }
+        },
+        "jq": {
+          "status": "passed",
+          "samples": [
+            {
+              "wall_ms": 47.66640299999381,
+              "peak_rss_kib": 20624
+            },
+            {
+              "wall_ms": 46.82148599999891,
+              "peak_rss_kib": 20564
+            },
+            {
+              "wall_ms": 48.07614300000296,
+              "peak_rss_kib": 20592
+            },
+            {
+              "wall_ms": 47.730177999994794,
+              "peak_rss_kib": 20584
+            },
+            {
+              "wall_ms": 48.0449819999933,
+              "peak_rss_kib": 20636
+            },
+            {
+              "wall_ms": 47.560742999991135,
+              "peak_rss_kib": 20616
+            },
+            {
+              "wall_ms": 48.26545299999907,
+              "peak_rss_kib": 20556
+            },
+            {
+              "wall_ms": 47.171102999982395,
+              "peak_rss_kib": 20588
+            },
+            {
+              "wall_ms": 47.86947399998098,
+              "peak_rss_kib": 20644
+            },
+            {
+              "wall_ms": 46.99278900000081,
+              "peak_rss_kib": 20584
+            }
+          ],
+          "warmup": {
+            "wall_ms": 47.43377900000212,
+            "peak_rss_kib": 20640
+          },
+          "completed_trials": 10,
+          "wall_ms": {
+            "median": 47.6982904999943,
+            "min": 46.82148599999891,
+            "max": 48.26545299999907,
+            "q1": 47.26851299998458,
+            "q3": 48.00110499999022
+          },
+          "peak_rss_kib": {
+            "median": 20590.0,
+            "min": 20556,
+            "max": 20644,
+            "q1": 20584.0,
+            "q3": 20622.0
+          }
+        }
+      }
+    },
+    "sum": {
+      "query": "map(.value) | add",
+      "implementations": {
+        "v2": {
+          "status": "passed",
+          "samples": [
+            {
+              "wall_ms": 3967.346660000004,
+              "peak_rss_kib": 33292
+            },
+            {
+              "wall_ms": 3996.574035999998,
+              "peak_rss_kib": 33332
+            },
+            {
+              "wall_ms": 3976.2727590000113,
+              "peak_rss_kib": 33272
+            },
+            {
+              "wall_ms": 3982.0484519999864,
+              "peak_rss_kib": 33208
+            },
+            {
+              "wall_ms": 3983.7380570000105,
+              "peak_rss_kib": 33180
+            },
+            {
+              "wall_ms": 3986.029110000004,
+              "peak_rss_kib": 33260
+            },
+            {
+              "wall_ms": 3979.223277000017,
+              "peak_rss_kib": 33208
+            },
+            {
+              "wall_ms": 3987.3897249999854,
+              "peak_rss_kib": 33276
+            },
+            {
+              "wall_ms": 3994.1259219999947,
+              "peak_rss_kib": 33404
+            },
+            {
+              "wall_ms": 3976.76067499998,
+              "peak_rss_kib": 33288
+            }
+          ],
+          "warmup": {
+            "wall_ms": 4001.8548050000218,
+            "peak_rss_kib": 33236
+          },
+          "completed_trials": 10,
+          "wall_ms": {
+            "median": 3982.8932544999984,
+            "min": 3967.346660000004,
+            "max": 3996.574035999998,
+            "q1": 3977.3763254999894,
+            "q3": 3987.0495712499896
+          },
+          "peak_rss_kib": {
+            "median": 33274.0,
+            "min": 33180,
+            "max": 33404,
+            "q1": 33221.0,
+            "q3": 33291.0
+          }
+        },
+        "v3": {
+          "status": "passed",
+          "samples": [
+            {
+              "wall_ms": 2306.802706000013,
+              "peak_rss_kib": 33396
+            },
+            {
+              "wall_ms": 2276.1659399999985,
+              "peak_rss_kib": 33492
+            },
+            {
+              "wall_ms": 2245.2542649999996,
+              "peak_rss_kib": 33408
+            },
+            {
+              "wall_ms": 2238.2577930000025,
+              "peak_rss_kib": 33588
+            },
+            {
+              "wall_ms": 2238.309143999999,
+              "peak_rss_kib": 33380
+            },
+            {
+              "wall_ms": 2243.698309999985,
+              "peak_rss_kib": 33568
+            },
+            {
+              "wall_ms": 2274.309858999999,
+              "peak_rss_kib": 33296
+            },
+            {
+              "wall_ms": 2250.339861000015,
+              "peak_rss_kib": 33360
+            },
+            {
+              "wall_ms": 2240.265319999992,
+              "peak_rss_kib": 33236
+            },
+            {
+              "wall_ms": 2237.3590750000003,
+              "peak_rss_kib": 33584
+            }
+          ],
+          "warmup": {
+            "wall_ms": 2245.944241000018,
+            "peak_rss_kib": 33552
+          },
+          "completed_trials": 10,
+          "wall_ms": {
+            "median": 2244.4762874999924,
+            "min": 2237.3590750000003,
+            "max": 2306.802706000013,
+            "q1": 2238.798187999997,
+            "q3": 2268.317359500003
+          },
+          "peak_rss_kib": {
+            "median": 33402.0,
+            "min": 33236,
+            "max": 33588,
+            "q1": 33365.0,
+            "q3": 33549.0
+          }
+        },
+        "jq": {
+          "status": "passed",
+          "samples": [
+            {
+              "wall_ms": 33.683235000012246,
+              "peak_rss_kib": 20284
+            },
+            {
+              "wall_ms": 35.13852599999723,
+              "peak_rss_kib": 20232
+            },
+            {
+              "wall_ms": 38.072724999977936,
+              "peak_rss_kib": 20276
+            },
+            {
+              "wall_ms": 38.21529300000748,
+              "peak_rss_kib": 20220
+            },
+            {
+              "wall_ms": 36.621435999990126,
+              "peak_rss_kib": 20188
+            },
+            {
+              "wall_ms": 35.31774900000073,
+              "peak_rss_kib": 20232
+            },
+            {
+              "wall_ms": 35.48297000000389,
+              "peak_rss_kib": 20292
+            },
+            {
+              "wall_ms": 34.009416999992936,
+              "peak_rss_kib": 20220
+            },
+            {
+              "wall_ms": 34.51555500001291,
+              "peak_rss_kib": 20248
+            },
+            {
+              "wall_ms": 34.92189599998596,
+              "peak_rss_kib": 20220
+            }
+          ],
+          "warmup": {
+            "wall_ms": 33.615096999994876,
+            "peak_rss_kib": 20220
+          },
+          "completed_trials": 10,
+          "wall_ms": {
+            "median": 35.22813749999898,
+            "min": 33.683235000012246,
+            "max": 38.21529300000748,
+            "q1": 34.61714025000617,
+            "q3": 36.33681949999357
+          },
+          "peak_rss_kib": {
+            "median": 20232.0,
+            "min": 20188,
+            "max": 20292,
+            "q1": 20220.0,
+            "q3": 20269.0
+          }
+        }
+      }
+    },
+    "sort": {
+      "query": "sort_by(.id)",
+      "implementations": {
+        "v2": {
+          "status": "passed",
+          "samples": [
+            {
+              "wall_ms": 1286.5805449999925,
+              "peak_rss_kib": 35996
+            },
+            {
+              "wall_ms": 1257.7275900000018,
+              "peak_rss_kib": 35904
+            },
+            {
+              "wall_ms": 1262.2348650000106,
+              "peak_rss_kib": 35916
+            },
+            {
+              "wall_ms": 1256.6736819999846,
+              "peak_rss_kib": 35724
+            },
+            {
+              "wall_ms": 1258.110092999999,
+              "peak_rss_kib": 35920
+            },
+            {
+              "wall_ms": 1254.338095999998,
+              "peak_rss_kib": 35876
+            },
+            {
+              "wall_ms": 1264.257434000001,
+              "peak_rss_kib": 35936
+            },
+            {
+              "wall_ms": 1259.8285549999844,
+              "peak_rss_kib": 35932
+            },
+            {
+              "wall_ms": 1256.6883079999798,
+              "peak_rss_kib": 35944
+            },
+            {
+              "wall_ms": 1259.419414000007,
+              "peak_rss_kib": 35964
+            }
+          ],
+          "warmup": {
+            "wall_ms": 1254.8453429999995,
+            "peak_rss_kib": 35976
+          },
+          "completed_trials": 10,
+          "wall_ms": {
+            "median": 1258.764753500003,
+            "min": 1254.338095999998,
+            "max": 1286.5805449999925,
+            "q1": 1256.9481284999852,
+            "q3": 1261.6332875000041
+          },
+          "peak_rss_kib": {
+            "median": 35926.0,
+            "min": 35724,
+            "max": 35996,
+            "q1": 35907.0,
+            "q3": 35942.0
+          }
+        },
+        "v3": {
+          "status": "passed",
+          "samples": [
+            {
+              "wall_ms": 1285.0304000000108,
+              "peak_rss_kib": 37092
+            },
+            {
+              "wall_ms": 1286.4309109999965,
+              "peak_rss_kib": 37144
+            },
+            {
+              "wall_ms": 1289.2516410000212,
+              "peak_rss_kib": 37108
+            },
+            {
+              "wall_ms": 1289.7677899999849,
+              "peak_rss_kib": 37060
+            },
+            {
+              "wall_ms": 1286.1328460000152,
+              "peak_rss_kib": 37060
+            },
+            {
+              "wall_ms": 1287.2844150000162,
+              "peak_rss_kib": 37000
+            },
+            {
+              "wall_ms": 1279.5422570000028,
+              "peak_rss_kib": 36952
+            },
+            {
+              "wall_ms": 1285.204049000015,
+              "peak_rss_kib": 37140
+            },
+            {
+              "wall_ms": 1290.3199289999918,
+              "peak_rss_kib": 37156
+            },
+            {
+              "wall_ms": 1291.7644329999973,
+              "peak_rss_kib": 37216
+            }
+          ],
+          "warmup": {
+            "wall_ms": 1279.879348999998,
+            "peak_rss_kib": 36964
+          },
+          "completed_trials": 10,
+          "wall_ms": {
+            "median": 1286.8576630000064,
+            "min": 1279.5422570000028,
+            "max": 1291.7644329999973,
+            "q1": 1285.436248250015,
+            "q3": 1289.638752749994
+          },
+          "peak_rss_kib": {
+            "median": 37100.0,
+            "min": 36952,
+            "max": 37216,
+            "q1": 37060.0,
+            "q3": 37143.0
+          }
+        },
+        "jq": {
+          "status": "passed",
+          "samples": [
+            {
+              "wall_ms": 64.9107289999904,
+              "peak_rss_kib": 22072
+            },
+            {
+              "wall_ms": 67.53645300000244,
+              "peak_rss_kib": 22060
+            },
+            {
+              "wall_ms": 68.48188600000071,
+              "peak_rss_kib": 22060
+            },
+            {
+              "wall_ms": 66.93413299998952,
+              "peak_rss_kib": 22060
+            },
+            {
+              "wall_ms": 66.88461499999221,
+              "peak_rss_kib": 22012
+            },
+            {
+              "wall_ms": 65.0311679999902,
+              "peak_rss_kib": 22068
+            },
+            {
+              "wall_ms": 65.09548200000381,
+              "peak_rss_kib": 22120
+            },
+            {
+              "wall_ms": 65.07834399999979,
+              "peak_rss_kib": 22068
+            },
+            {
+              "wall_ms": 66.53853899999262,
+              "peak_rss_kib": 22096
+            },
+            {
+              "wall_ms": 66.37253400000986,
+              "peak_rss_kib": 22052
+            }
+          ],
+          "warmup": {
+            "wall_ms": 64.66763800000308,
+            "peak_rss_kib": 22028
+          },
+          "completed_trials": 10,
+          "wall_ms": {
+            "median": 66.45553650000124,
+            "min": 64.9107289999904,
+            "max": 68.48188600000071,
+            "q1": 65.0826285000008,
+            "q3": 66.92175349999019
+          },
+          "peak_rss_kib": {
+            "median": 22064.0,
+            "min": 22012,
+            "max": 22120,
+            "q1": 22060.0,
+            "q3": 22071.0
+          }
+        }
+      }
+    }
+  },
+  "environment": {
+    "platform": "Linux-7.0.0-1018-aws-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "python": "3.12.3",
+    "perl": {
+      "arch": "x86_64-linux-gnu-thread-multi",
+      "json_pp": "4.16",
+      "version": "v5.38.2"
+    },
+    "cpu": "Architecture:                            x86_64\nCPU op-mode(s):                          32-bit, 64-bit\nAddress sizes:                           48 bits physical, 48 bits virtual\nByte Order:                              Little Endian\nCPU(s):                                  4\nOn-line CPU(s) list:                     0-3\nVendor ID:                               GenuineIntel\nModel name:                              Intel(R) Xeon(R) 6975P-C\nCPU family:                              6\nModel:                                   173\nThread(s) per core:                      2\nCore(s) per socket:                      2\nSocket(s):                               1\nStepping:                                1\nBogoMIPS:                                5400.00\nFlags:                                   fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc arch_perfmon rep_good nopl xtopology nonstop_tsc cpuid aperfmperf tsc_known_freq pni pclmulqdq monitor vmx ssse3 fma cx16 pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch cpuid_fault ssbd ibrs ibpb stibp ibrs_enhanced tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx_vnni avx512_bf16 wbnoinvd ida arat vnmi avx512vbmi umip pku ospke waitpkg avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg tme avx512_vpopcntdq rdpid bus_lock_detect cldemote movdiri movdir64b md_clear serialize amx_bf16 avx512_fp16 amx_tile amx_int8 flush_l1d arch_capabilities\nVirtualization:                          VT-x\nHypervisor vendor:                       KVM\nVirtualization type:                     full\nL1d cache:                               96 KiB (2 instances)\nL1i cache:                               128 KiB (2 instances)\nL2 cache:                                4 MiB (2 instances)\nL3 cache:                                480 MiB (1 instance)\nNUMA node(s):                            1\nNUMA node0 CPU(s):                       0-3\nVulnerability Gather data sampling:      Not affected\nVulnerability Ghostwrite:                Not affected\nVulnerability Indirect target selection: Not affected\nVulnerability Itlb multihit:             Not affected\nVulnerability L1tf:                      Not affected\nVulnerability Mds:                       Not affected\nVulnerability Meltdown:                  Not affected\nVulnerability Mmio stale data:           Not affected\nVulnerability Old microcode:             Not affected\nVulnerability Reg file data sampling:    Not affected\nVulnerability Retbleed:                  Not affected\nVulnerability Spec rstack overflow:      Not affected\nVulnerability Spec store bypass:         Mitigation; Speculative Store Bypass disabled via prctl\nVulnerability Spectre v1:                Mitigation; usercopy/swapgs barriers and __user pointer sanitization\nVulnerability Spectre v2:                Mitigation; Enhanced / Automatic IBRS; IBPB conditional; PBRSB-eIBRS Not affected; BHI BHI_DIS_S\nVulnerability Srbds:                     Not affected\nVulnerability Tsa:                       Not affected\nVulnerability Tsx async abort:           Not affected\nVulnerability Vmscape:                   Not affected",
+    "memory": "total        used        free      shared  buff/cache   available\nMem:     16464269312   976728064 14891634688    47759360   933117952 15487541248\nSwap:     3221221376           0  3221221376",
+    "jq": "jq-1.7",
+    "gnu_time": "time (GNU Time) UNKNOWN\nCopyright (C) 2018 Free Software Foundation, Inc.\nLicense GPLv3+: GNU GPL version 3 or later <https://gnu.org/licenses/gpl.html>.\nThis is free software: you are free to change and redistribute it.\nThere is NO WARRANTY, to the extent permitted by law.\n\nWritten by David Keppel, David MacKenzie, and Assaf Gordon.",
+    "settings": {
+      "PERL5LIB": null,
+      "PERL5OPT": null,
+      "LANG": "C.UTF-8",
+      "LC_ALL": null
+    },
+    "implementations": {
+      "v2": {
+        "git_revision": "9b593cdc3c9b624305c0e5515978d861e41a4fa7",
+        "runtime_diff": "",
+        "runtime_files": [
+          {
+            "path": "lib/JQ/Lite/AST.pm",
+            "bytes": 619,
+            "sha256": "5964635adedcd313c5e01e96e07d9ad7826bbec7c2577b0e2c2c1876de3985a4"
+          },
+          {
+            "path": "lib/JQ/Lite/Builtin/Aggregate.pm",
+            "bytes": 2016,
+            "sha256": "8ac1fd45710778f129405fcb4ddcfcfaed68044cba2ab7ea1e9bc04d6d611e21"
+          },
+          {
+            "path": "lib/JQ/Lite/Builtin/Array.pm",
+            "bytes": 2063,
+            "sha256": "e01b8fa10aa95801a28c73d80a86834a2df0db18b14ff62828533a05a2e585b5"
+          },
+          {
+            "path": "lib/JQ/Lite/Builtin/Encoding.pm",
+            "bytes": 738,
+            "sha256": "d8caea56ccf11a26ffcb5d7af68b9d3fe9ffd815151e5ee8169742def6f78b4e"
+          },
+          {
+            "path": "lib/JQ/Lite/Builtin/Math.pm",
+            "bytes": 1788,
+            "sha256": "fde1f7a4b552adde592abb67d46b90d0ae06871cb07bd2d6dc913ea298a49f3b"
+          },
+          {
+            "path": "lib/JQ/Lite/Builtin/Object.pm",
+            "bytes": 2296,
+            "sha256": "a1291e0e979a26803fe2083a2fda72590a1e06cc011ec23131f3b63f41c5f4f6"
+          },
+          {
+            "path": "lib/JQ/Lite/Builtin/String.pm",
+            "bytes": 3131,
+            "sha256": "de92a3b9441ad74da2dcf04d2296b945918660c37c2ee628da4171e5bc1237ee"
+          },
+          {
+            "path": "lib/JQ/Lite/Builtin/Type.pm",
+            "bytes": 1936,
+            "sha256": "080927cc31c2c306c1d796bd848c5ed082256b6dc08fb3d6ac37bc4d0664eec4"
+          },
+          {
+            "path": "lib/JQ/Lite/Builtin.pm",
+            "bytes": 1719,
+            "sha256": "9539409abaf2d90025f16edf07a679be805aa7824cba99e5b8116f36ec230429"
+          },
+          {
+            "path": "lib/JQ/Lite/Error.pm",
+            "bytes": 1183,
+            "sha256": "90f6c09f662a8903c4ab06fa2b4ee66a4355bcd3406d0d7a422df78b557a21ef"
+          },
+          {
+            "path": "lib/JQ/Lite/Evaluator.pm",
+            "bytes": 505,
+            "sha256": "7dccf33398d340b75cd9541774ca632c63b6f31bf8c498aade78d0f359b5515c"
+          },
+          {
+            "path": "lib/JQ/Lite/Expression.pm",
+            "bytes": 10964,
+            "sha256": "5a1a149587fa2d8e1bb1fe05655faea95c689f91c0d16ab4ed7b240aee8e5ccd"
+          },
+          {
+            "path": "lib/JQ/Lite/Filters.pm",
+            "bytes": 57923,
+            "sha256": "6ce5a4eb4603608386b4cea2866c352953371055e9d8cc63b8284f769216aa5a"
+          },
+          {
+            "path": "lib/JQ/Lite/Parser.pm",
+            "bytes": 9062,
+            "sha256": "81f532fb8f0e8a4f8ac5cc34d977bb00de6b0ba447f6e94e95e088fe5fac12a2"
+          },
+          {
+            "path": "lib/JQ/Lite/Runtime.pm",
+            "bytes": 1052,
+            "sha256": "90caa11bdd2261e4899777ff95aa69d022ed29c2aa7c5d2f60b146bf412d9ce3"
+          },
+          {
+            "path": "lib/JQ/Lite/Tokenizer.pm",
+            "bytes": 1367,
+            "sha256": "43291981b8795d89834528011da3d107aff6fc7e06174d31229aa47466377f8d"
+          },
+          {
+            "path": "lib/JQ/Lite/Util/Parsing.pm",
+            "bytes": 29011,
+            "sha256": "cdbdfcc88316b5d2222bcea006541de1e7e7be56fe815cbd4a141f8fe664ccc9"
+          },
+          {
+            "path": "lib/JQ/Lite/Util/Paths.pm",
+            "bytes": 22688,
+            "sha256": "61e273b48b4799cff13c33747d959aa08ef9e65a60a1f2325f1aee16324ca850"
+          },
+          {
+            "path": "lib/JQ/Lite/Util/Transform.pm",
+            "bytes": 59274,
+            "sha256": "578666323371740803c20422dfe476d1520b2093e681d158f39a6fea51fd28cf"
+          },
+          {
+            "path": "lib/JQ/Lite/Util.pm",
+            "bytes": 1546,
+            "sha256": "e9ab9fb74ba6d4878af76d578ab1fd7e6d6a2a0bdaf9920ca39ac8b7a49970d1"
+          },
+          {
+            "path": "lib/JQ/Lite/Value.pm",
+            "bytes": 2860,
+            "sha256": "e6abe74436d49f410074b870252c25270185602e0794e168d6fc74c7c636bcf1"
+          },
+          {
+            "path": "lib/JQ/Lite.pm",
+            "bytes": 28867,
+            "sha256": "157c7003504ac2076d04f4b30d0d2afd0f747043a6087a0ed574705f4b19669a"
+          },
+          {
+            "path": "bin/jq-lite",
+            "bytes": 36401,
+            "sha256": "c1fe1c223d9fbbefaefbe7f4cf788d5092243919f662269a6271b40081d11775"
+          }
+        ],
+        "runtime_bytes": 279009
+      },
+      "v3": {
+        "git_revision": "f7a523ac9812c133e8c2ac688b0d1b532528c042",
+        "runtime_diff": "",
+        "runtime_files": [
+          {
+            "path": "lib/JQ/Lite/AST.pm",
+            "bytes": 619,
+            "sha256": "5964635adedcd313c5e01e96e07d9ad7826bbec7c2577b0e2c2c1876de3985a4"
+          },
+          {
+            "path": "lib/JQ/Lite/Builtin/Aggregate.pm",
+            "bytes": 2294,
+            "sha256": "df5104b86cc13f9dfa24ead62cd45e6ac9a272d18d3d91ee8ebdacc8e3068684"
+          },
+          {
+            "path": "lib/JQ/Lite/Builtin/Array.pm",
+            "bytes": 2107,
+            "sha256": "883b56a04dd12c11b923c8c67962ebb715a02f68d5b91a91bc717d46737ea97c"
+          },
+          {
+            "path": "lib/JQ/Lite/Builtin/Encoding.pm",
+            "bytes": 663,
+            "sha256": "837c6f9df9da5c1271541219718d0c81ffdc5240ed53553dcb2b9534815af5dc"
+          },
+          {
+            "path": "lib/JQ/Lite/Builtin/Math.pm",
+            "bytes": 1689,
+            "sha256": "4262515b77cf0276bff203e0bc530d854058475567f94042d495ada37460607a"
+          },
+          {
+            "path": "lib/JQ/Lite/Builtin/Object.pm",
+            "bytes": 2169,
+            "sha256": "27acc9c6c2ee4e83f4e2a286f6cbb4025cea3eca66a842b841ccbddee76c834d"
+          },
+          {
+            "path": "lib/JQ/Lite/Builtin/String.pm",
+            "bytes": 2972,
+            "sha256": "a70adf25e1c79e13209389b87392c87ee9e8894a1b9a82a48289f16463ba65d4"
+          },
+          {
+            "path": "lib/JQ/Lite/Builtin/Type.pm",
+            "bytes": 1388,
+            "sha256": "b104fb439e4b882639a4ef352d06d88f5f8e218d7348409a0950239a466593b4"
+          },
+          {
+            "path": "lib/JQ/Lite/Builtin.pm",
+            "bytes": 1719,
+            "sha256": "9539409abaf2d90025f16edf07a679be805aa7824cba99e5b8116f36ec230429"
+          },
+          {
+            "path": "lib/JQ/Lite/Error.pm",
+            "bytes": 1183,
+            "sha256": "90f6c09f662a8903c4ab06fa2b4ee66a4355bcd3406d0d7a422df78b557a21ef"
+          },
+          {
+            "path": "lib/JQ/Lite/Evaluator.pm",
+            "bytes": 505,
+            "sha256": "7dccf33398d340b75cd9541774ca632c63b6f31bf8c498aade78d0f359b5515c"
+          },
+          {
+            "path": "lib/JQ/Lite/Expression.pm",
+            "bytes": 11347,
+            "sha256": "47be18f4fe37c6e4616b823100891e95540634c32a0a5b232265fcce9a794c68"
+          },
+          {
+            "path": "lib/JQ/Lite/Filters.pm",
+            "bytes": 89217,
+            "sha256": "64bdff1d194261492be8cdbed8b3d5462b898ce54f5431b4de2289e76f35fbd9"
+          },
+          {
+            "path": "lib/JQ/Lite/Parser.pm",
+            "bytes": 10914,
+            "sha256": "576ea3913b3960c4025499c862c01a0891a4b6d39a34eedbce2f71d2954ccd88"
+          },
+          {
+            "path": "lib/JQ/Lite/Runtime.pm",
+            "bytes": 2566,
+            "sha256": "f75c40f1b5deddfb8d2ee71993936d1d3437eae8de7f2e82c59b70021886a121"
+          },
+          {
+            "path": "lib/JQ/Lite/Tokenizer.pm",
+            "bytes": 1367,
+            "sha256": "43291981b8795d89834528011da3d107aff6fc7e06174d31229aa47466377f8d"
+          },
+          {
+            "path": "lib/JQ/Lite/Util/Parsing.pm",
+            "bytes": 84020,
+            "sha256": "e3cbcd9ffbebe7b917d321706cca7e5423be01324ff7fc272853c1ba7c022699"
+          },
+          {
+            "path": "lib/JQ/Lite/Util/Paths.pm",
+            "bytes": 38601,
+            "sha256": "4054382c84e1a65002e2418dbd1ab1c763258b48e62829228ea00c76768175fd"
+          },
+          {
+            "path": "lib/JQ/Lite/Util/Stream.pm",
+            "bytes": 359,
+            "sha256": "6d12bd6d5206dddde21197c0b8f840085fabb95e4adee3d4764b180bfda74c6d"
+          },
+          {
+            "path": "lib/JQ/Lite/Util/Transform.pm",
+            "bytes": 89371,
+            "sha256": "16d164a463d79ad921d137d29711fcaf08bd84c75514afb53f30bf74d9e7ddd7"
+          },
+          {
+            "path": "lib/JQ/Lite/Util.pm",
+            "bytes": 1719,
+            "sha256": "93f4286aaff0caa1754e931950c9d10b227c1345c3e8dfb88522b5c1c32c08cf"
+          },
+          {
+            "path": "lib/JQ/Lite/Value.pm",
+            "bytes": 3403,
+            "sha256": "f3e01979bdadc079d96fc693dec45b71eb1eb477fb26584789ab9c72b3102da6"
+          },
+          {
+            "path": "lib/JQ/Lite.pm",
+            "bytes": 29237,
+            "sha256": "47935164356e7b01afe0a28dab6457f46d3b610fa8e258c11e737783fb785d8e"
+          },
+          {
+            "path": "bin/jq-lite",
+            "bytes": 36606,
+            "sha256": "692240cf644326022b30941c7e427830aaf9fa6cf9fd2e61d33940f53037dbc2"
+          }
+        ],
+        "runtime_bytes": 416035
+      }
+    }
+  },
+  "fixture": {
+    "bytes": 1095754,
+    "sha256": "c8f09452e875c9b72224b0607e84f8b66d6178725cfc1af22f347f0229ee6283"
+  },
+  "finished_utc": "2026-12-14T22:18:15.012629+00:00"
+}

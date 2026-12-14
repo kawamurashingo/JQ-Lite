@@ -11,6 +11,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest.mock import patch
 
 
 spec = importlib.util.spec_from_file_location("baseline", Path(__file__).with_name("v3-performance-baseline.py"))
@@ -19,6 +20,36 @@ spec.loader.exec_module(baseline)
 
 
 class BenchmarkTests(unittest.TestCase):
+    def test_large_budget_fits_all_trials_and_warmup(self):
+        self.assertEqual(baseline.measurement_limits(10485760, 10), (120, 1320))
+        self.assertEqual(baseline.measurement_limits(1024, 10), (30, 90))
+        self.assertEqual(baseline.measurement_limits(104857600, 1, 180, 240), (180, 240))
+
+    def test_distinguishes_trial_timeout_from_budget_exhaustion(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            for budget, expected in ((150, 'workload_budget'), (500, 'trial_timeout')):
+                with self.subTest(budget=budget):
+                    measured = []
+                    def measure(command, fixture, directory, limit, rss=True):
+                        if not rss:
+                            return None, {'wall_ms': 0}
+                        measured.append(limit)
+                        if len(measured) > 1:
+                            raise subprocess.TimeoutExpired(command, limit)
+                        return None, {'wall_ms': 80000, 'peak_rss_kib': 1}
+                    with patch.object(baseline, 'measure', side_effect=measure):
+                        records = baseline.run_workload({'jq': ['mock']}, directory / 'input',
+                                                        directory, '.', 2, 120, budget,
+                                                        random.Random(963), True)
+                    record = records['jq']
+                    self.assertEqual(record['status'], 'failed')
+                    self.assertEqual(record['failure_kind'], expected)
+                    self.assertEqual(record['used_process_seconds'], 80)
+                    self.assertEqual(record['completed_trials'], 0)
+                    self.assertEqual(record['attempt_limit_seconds'], min(120, budget - 80))
+                    self.assertNotIn('wall_ms', record)
+
     def test_json_type_and_order_verification(self):
         for left, right in (({"a": [True]}, {"a": [1]}),
                             ({"a": {"b": False}}, {"a": {"b": 0}}),

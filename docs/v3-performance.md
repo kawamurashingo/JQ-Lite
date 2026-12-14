@@ -45,6 +45,22 @@ that implementation. Other implementations continue. Partial samples are saved
 after each attempt, but a failed implementation receives no successful summary.
 Timeouts kill and reap the command's process group, including GNU time.
 
+For targets of at least 10 MiB, the default limit is 120 seconds per attempt and
+`(trials + 1) * 120` seconds per implementation, including the warmup (1,320
+seconds for ten trials). The workflow has a 75-minute job limit to cover all
+three independently bounded implementations and result upload. Smaller targets
+retain the 30-second attempt / 90-second implementation budget. Explicit CLI
+limits override these defaults, including the unchanged bounded 100 MiB profile.
+Failure records distinguish `trial_timeout` from `workload_budget`, and include
+the actual attempt limit and process time already consumed.
+
+The earlier [run 49393776485](https://github.com/kawamurashingo/JQ-Lite/actions/runs/49393776485)
+retains its incomplete 10 MiB aggregation row: v2 needed about 70 seconds per
+completed attempt, so the former 675-second budget could not hold the warmup
+plus ten trials. The retry changes time limits only; it keeps the source pins,
+fixtures, queries, order, sample count and correctness checks. Do not pool the
+earlier partial samples with a new host's measurements.
+
 The JSON result includes platform, CPU, memory, Perl/JSON::PP/Python/jq versions,
 checkout revisions, runtime-file SHA-256 hashes and byte sums, actual fixture
 identity, limits, raw samples, quartiles, and failure details. Git revision and

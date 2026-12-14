@@ -393,3 +393,14 @@ docs/benchmarks/2026-12-15-f7a523a/provenance.json
 docs/benchmarks/2026-12-15-f7a523a/local-import-profile.json
 docs/benchmarks/2026-12-15-f7a523a/profile-imports.py
 docs/benchmarks/2026-12-15-f7a523a/10485760-sum.json
+docs/benchmarks/2026-12-15-f7a523a-retry/1024-all.json
+docs/benchmarks/2026-12-15-f7a523a-retry/1048576-all.json
+docs/benchmarks/2026-12-15-f7a523a-retry/10485760-extract.json
+docs/benchmarks/2026-12-15-f7a523a-retry/10485760-filter.json
+docs/benchmarks/2026-12-15-f7a523a-retry/10485760-sort.json
+docs/benchmarks/2026-12-15-f7a523a-retry/10485760-sum.json
+docs/benchmarks/2026-12-15-f7a523a-retry/README.md
+docs/benchmarks/2026-12-15-f7a523a-retry/provenance.json
+docs/benchmarks/2026-12-15-f840c88/README.md
+docs/benchmarks/2026-12-15-f840c88/local-startup-profile.json
+docs/benchmarks/2026-12-15-f840c88/profile-startup.py
