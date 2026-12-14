@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "tooling_commit": "a1c30bbca9d94fd009c9bf1a76b2ffe55b9d525e",
+  "source_v2": "9b593cdc3c9b624305c0e5515978d861e41a4fa7",
+  "source_v3": "f7a523ac9812c133e8c2ac688b0d1b532528c042",
+  "workflow_run_id": 49393776485,
+  "workflow_url": "https://github.com/kawamurashingo/JQ-Lite/actions/runs/49393776485",
+  "artifacts": [
+    {
+      "id": 16810951137,
+      "name": "v3-performance-10485760-filter",
+      "digest": "sha256:3bbee63d7634453fdbf5d90d0a5e1e8d0a97954e2835c8cb8dc8038bcf1ffa73",
+      "size_in_bytes": 5617,
+      "head_sha": "a1c30bbca9d94fd009c9bf1a76b2ffe55b9d525e"
+    },
+    {
+      "id": 16810666934,
+      "name": "v3-performance-1048576-all",
+      "digest": "sha256:9b2e2b5c5d642b0328fd13bd1a7d80b5be11330d825b052fd6b0a3f396bad978",
+      "size_in_bytes": 7988,
+      "head_sha": "a1c30bbca9d94fd009c9bf1a76b2ffe55b9d525e"
+    },
+    {
+      "id": 16809699628,
+      "name": "v3-performance-10485760-sort",
+      "digest": "sha256:ddaf658ad583ee5ede3035c9556b9e784af358e2b4775a82b9e5b181aa462642",
+      "size_in_bytes": 5672,
+      "head_sha": "a1c30bbca9d94fd009c9bf1a76b2ffe55b9d525e"
+    },
+    {
+      "id": 16809688845,
+      "name": "v3-performance-1024-all",
+      "digest": "sha256:6b77348fcefa93a22359971e01367f5a2556d23c86a0aefc8971a093e827d156",
+      "size_in_bytes": 10922,
+      "head_sha": "a1c30bbca9d94fd009c9bf1a76b2ffe55b9d525e"
+    },
+    {
+      "id": 16808104950,
+      "name": "v3-performance-10485760-extract",
+      "digest": "sha256:b0d3e5303dae0aaae7a8537b824029be7255521e84090ba825c06d76e859b5e3",
+      "size_in_bytes": 5568,
+      "head_sha": "a1c30bbca9d94fd009c9bf1a76b2ffe55b9d525e"
+    }
+  ]
+}

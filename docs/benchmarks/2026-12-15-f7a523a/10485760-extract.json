@@ -1,0 +1,491 @@
+{
+  "schema_version": 1,
+  "status": "passed",
+  "started_utc": "2026-12-14T21:11:22.679827+00:00",
+  "protocol": {
+    "seed": 963,
+    "warmups": 1,
+    "trials": 10,
+    "requested_bytes": 10485760,
+    "trial_timeout_seconds": 75,
+    "workload_budget_seconds": 675,
+    "wall_scope": "launch through process exit; excludes Python JSON decoding and verification",
+    "rss_scope": "GNU time %M per CLI process, in KiB; excludes the Python harness",
+    "startup_scope": "identity query with tiny JSON I/O, without GNU time"
+  },
+  "workloads": {
+    "extract": {
+      "query": ".[0].name",
+      "implementations": {
+        "v2": {
+          "status": "passed",
+          "samples": [
+            {
+              "wall_ms": 13810.007075000001,
+              "peak_rss_kib": 116948
+            },
+            {
+              "wall_ms": 13586.833268000006,
+              "peak_rss_kib": 117004
+            },
+            {
+              "wall_ms": 13695.914095999995,
+              "peak_rss_kib": 116956
+            },
+            {
+              "wall_ms": 13457.209161999997,
+              "peak_rss_kib": 116824
+            },
+            {
+              "wall_ms": 14026.497515000017,
+              "peak_rss_kib": 116972
+            },
+            {
+              "wall_ms": 13745.988428999994,
+              "peak_rss_kib": 116876
+            },
+            {
+              "wall_ms": 13657.049029999996,
+              "peak_rss_kib": 117060
+            },
+            {
+              "wall_ms": 13547.24074400002,
+              "peak_rss_kib": 117072
+            },
+            {
+              "wall_ms": 13560.677612000007,
+              "peak_rss_kib": 117084
+            },
+            {
+              "wall_ms": 13645.732916999976,
+              "peak_rss_kib": 116452
+            }
+          ],
+          "warmup": {
+            "wall_ms": 13478.915605,
+            "peak_rss_kib": 117028
+          },
+          "completed_trials": 10,
+          "wall_ms": {
+            "median": 13651.390973499987,
+            "min": 13457.209161999997,
+            "max": 14026.497515000017,
+            "q1": 13567.216526000007,
+            "q3": 13733.469845749994
+          },
+          "peak_rss_kib": {
+            "median": 116964.0,
+            "min": 116452,
+            "max": 117084,
+            "q1": 116894.0,
+            "q3": 117046.0
+          }
+        },
+        "v3": {
+          "status": "passed",
+          "samples": [
+            {
+              "wall_ms": 13667.060580000005,
+              "peak_rss_kib": 117812
+            },
+            {
+              "wall_ms": 13594.344524000007,
+              "peak_rss_kib": 118020
+            },
+            {
+              "wall_ms": 13549.022020999984,
+              "peak_rss_kib": 118144
+            },
+            {
+              "wall_ms": 13553.42761099999,
+              "peak_rss_kib": 117992
+            },
+            {
+              "wall_ms": 13717.04819499999,
+              "peak_rss_kib": 117976
+            },
+            {
+              "wall_ms": 13563.616190999994,
+              "peak_rss_kib": 117888
+            },
+            {
+              "wall_ms": 13533.142692000012,
+              "peak_rss_kib": 117852
+            },
+            {
+              "wall_ms": 13648.30115600003,
+              "peak_rss_kib": 117880
+            },
+            {
+              "wall_ms": 13622.184496999978,
+              "peak_rss_kib": 118148
+            },
+            {
+              "wall_ms": 13619.080628999996,
+              "peak_rss_kib": 118096
+            }
+          ],
+          "warmup": {
+            "wall_ms": 13566.627750999998,
+            "peak_rss_kib": 118056
+          },
+          "completed_trials": 10,
+          "wall_ms": {
+            "median": 13606.712576500002,
+            "min": 13533.142692000012,
+            "max": 13717.04819499999,
+            "q1": 13555.97475599999,
+            "q3": 13641.771991250018
+          },
+          "peak_rss_kib": {
+            "median": 117984.0,
+            "min": 117812,
+            "max": 118148,
+            "q1": 117882.0,
+            "q3": 118077.0
+          }
+        },
+        "jq": {
+          "status": "passed",
+          "samples": [
+            {
+              "wall_ms": 349.49144700000545,
+              "peak_rss_kib": 166512
+            },
+            {
+              "wall_ms": 352.01981700001284,
+              "peak_rss_kib": 166564
+            },
+            {
+              "wall_ms": 351.1164000000093,
+              "peak_rss_kib": 166448
+            },
+            {
+              "wall_ms": 349.0882800000179,
+              "peak_rss_kib": 166528
+            },
+            {
+              "wall_ms": 348.42846000000804,
+              "peak_rss_kib": 166508
+            },
+            {
+              "wall_ms": 346.9822469999997,
+              "peak_rss_kib": 166572
+            },
+            {
+              "wall_ms": 347.2124780000172,
+              "peak_rss_kib": 166568
+            },
+            {
+              "wall_ms": 350.5089310000358,
+              "peak_rss_kib": 166572
+            },
+            {
+              "wall_ms": 351.6316730000426,
+              "peak_rss_kib": 166504
+            },
+            {
+              "wall_ms": 349.38490100000763,
+              "peak_rss_kib": 166504
+            }
+          ],
+          "warmup": {
+            "wall_ms": 347.3138089999992,
+            "peak_rss_kib": 166568
+          },
+          "completed_trials": 10,
+          "wall_ms": {
+            "median": 349.43817400000654,
+            "min": 346.9822469999997,
+            "max": 352.01981700001284,
+            "q1": 348.5934150000105,
+            "q3": 350.9645327500159
+          },
+          "peak_rss_kib": {
+            "median": 166520.0,
+            "min": 166448,
+            "max": 166572,
+            "q1": 166505.0,
+            "q3": 166567.0
+          }
+        }
+      }
+    }
+  },
+  "environment": {
+    "platform": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+    "machine": "x86_64",
+    "python": "3.12.3",
+    "perl": {
+      "arch": "x86_64-linux-gnu-thread-multi",
+      "json_pp": "4.16",
+      "version": "v5.38.2"
+    },
+    "cpu": "Architecture:                            x86_64\nCPU op-mode(s):                          32-bit, 64-bit\nAddress sizes:                           48 bits physical, 48 bits virtual\nByte Order:                              Little Endian\nCPU(s):                                  4\nOn-line CPU(s) list:                     0-3\nVendor ID:                               AuthenticAMD\nModel name:                              AMD EPYC 9V74 80-Core Processor\nCPU family:                              25\nModel:                                   17\nThread(s) per core:                      2\nCore(s) per socket:                      2\nSocket(s):                               1\nStepping:                                1\nBogoMIPS:                                5192.28\nFlags:                                   fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx mmxext fxsr_opt pdpe1gb rdtscp lm constant_tsc rep_good nopl tsc_reliable nonstop_tsc cpuid extd_apicid aperfmperf tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 movbe popcnt aes xsave avx f16c rdrand hypervisor lahf_lm cmp_legacy svm cr8_legacy abm sse4a misalignsse 3dnowprefetch osvw topoext vmmcall fsgsbase bmi1 avx2 smep bmi2 erms invpcid rdseed adx smap clflushopt clwb sha_ni xsaveopt xsavec xgetbv1 xsaves user_shstk clzero xsaveerptr rdpru arat npt nrip_save tsc_scale vmcb_clean flushbyasid decodeassists pausefilter pfthreshold v_vmsave_vmload umip vaes vpclmulqdq rdpid fsrm\nVirtualization:                          AMD-V\nHypervisor vendor:                       Microsoft\nVirtualization type:                     full\nL1d cache:                               64 KiB (2 instances)\nL1i cache:                               64 KiB (2 instances)\nL2 cache:                                2 MiB (2 instances)\nL3 cache:                                32 MiB (1 instance)\nNUMA node(s):                            1\nNUMA node0 CPU(s):                       0-3\nVulnerability Gather data sampling:      Not affected\nVulnerability Ghostwrite:                Not affected\nVulnerability Indirect target selection: Not affected\nVulnerability Itlb multihit:             Not affected\nVulnerability L1tf:                      Not affected\nVulnerability Mds:                       Not affected\nVulnerability Meltdown:                  Not affected\nVulnerability Mmio stale data:           Not affected\nVulnerability Old microcode:             Not affected\nVulnerability Reg file data sampling:    Not affected\nVulnerability Retbleed:                  Not affected\nVulnerability Spec rstack overflow:      Vulnerable: Safe RET, no microcode\nVulnerability Spec store bypass:         Vulnerable\nVulnerability Spectre v1:                Mitigation; usercopy/swapgs barriers and __user pointer sanitization\nVulnerability Spectre v2:                Mitigation; Retpolines; STIBP disabled; RSB filling; PBRSB-eIBRS Not affected; BHI Not affected\nVulnerability Srbds:                     Not affected\nVulnerability Tsa:                       Vulnerable: No microcode\nVulnerability Tsx async abort:           Not affected\nVulnerability Vmscape:                   Not affected",
+    "memory": "total        used        free      shared  buff/cache   available\nMem:     16760320000  1051684864 15092785152    48467968   963747840 15708635136\nSwap:     3221221376           0  3221221376",
+    "jq": "jq-1.7",
+    "gnu_time": "time (GNU Time) UNKNOWN\nCopyright (C) 2018 Free Software Foundation, Inc.\nLicense GPLv3+: GNU GPL version 3 or later <https://gnu.org/licenses/gpl.html>.\nThis is free software: you are free to change and redistribute it.\nThere is NO WARRANTY, to the extent permitted by law.\n\nWritten by David Keppel, David MacKenzie, and Assaf Gordon.",
+    "settings": {
+      "PERL5LIB": null,
+      "PERL5OPT": null,
+      "LANG": "C.UTF-8",
+      "LC_ALL": null
+    },
+    "implementations": {
+      "v2": {
+        "git_revision": "9b593cdc3c9b624305c0e5515978d861e41a4fa7",
+        "runtime_diff": "",
+        "runtime_files": [
+          {
+            "path": "lib/JQ/Lite/AST.pm",
+            "bytes": 619,
+            "sha256": "5964635adedcd313c5e01e96e07d9ad7826bbec7c2577b0e2c2c1876de3985a4"
+          },
+          {
+            "path": "lib/JQ/Lite/Builtin/Aggregate.pm",
+            "bytes": 2016,
+            "sha256": "8ac1fd45710778f129405fcb4ddcfcfaed68044cba2ab7ea1e9bc04d6d611e21"
+          },
+          {
+            "path": "lib/JQ/Lite/Builtin/Array.pm",
+            "bytes": 2063,
+            "sha256": "e01b8fa10aa95801a28c73d80a86834a2df0db18b14ff62828533a05a2e585b5"
+          },
+          {
+            "path": "lib/JQ/Lite/Builtin/Encoding.pm",
+            "bytes": 738,
+            "sha256": "d8caea56ccf11a26ffcb5d7af68b9d3fe9ffd815151e5ee8169742def6f78b4e"
+          },
+          {
+            "path": "lib/JQ/Lite/Builtin/Math.pm",
+            "bytes": 1788,
+            "sha256": "fde1f7a4b552adde592abb67d46b90d0ae06871cb07bd2d6dc913ea298a49f3b"
+          },
+          {
+            "path": "lib/JQ/Lite/Builtin/Object.pm",
+            "bytes": 2296,
+            "sha256": "a1291e0e979a26803fe2083a2fda72590a1e06cc011ec23131f3b63f41c5f4f6"
+          },
+          {
+            "path": "lib/JQ/Lite/Builtin/String.pm",
+            "bytes": 3131,
+            "sha256": "de92a3b9441ad74da2dcf04d2296b945918660c37c2ee628da4171e5bc1237ee"
+          },
+          {
+            "path": "lib/JQ/Lite/Builtin/Type.pm",
+            "bytes": 1936,
+            "sha256": "080927cc31c2c306c1d796bd848c5ed082256b6dc08fb3d6ac37bc4d0664eec4"
+          },
+          {
+            "path": "lib/JQ/Lite/Builtin.pm",
+            "bytes": 1719,
+            "sha256": "9539409abaf2d90025f16edf07a679be805aa7824cba99e5b8116f36ec230429"
+          },
+          {
+            "path": "lib/JQ/Lite/Error.pm",
+            "bytes": 1183,
+            "sha256": "90f6c09f662a8903c4ab06fa2b4ee66a4355bcd3406d0d7a422df78b557a21ef"
+          },
+          {
+            "path": "lib/JQ/Lite/Evaluator.pm",
+            "bytes": 505,
+            "sha256": "7dccf33398d340b75cd9541774ca632c63b6f31bf8c498aade78d0f359b5515c"
+          },
+          {
+            "path": "lib/JQ/Lite/Expression.pm",
+            "bytes": 10964,
+            "sha256": "5a1a149587fa2d8e1bb1fe05655faea95c689f91c0d16ab4ed7b240aee8e5ccd"
+          },
+          {
+            "path": "lib/JQ/Lite/Filters.pm",
+            "bytes": 57923,
+            "sha256": "6ce5a4eb4603608386b4cea2866c352953371055e9d8cc63b8284f769216aa5a"
+          },
+          {
+            "path": "lib/JQ/Lite/Parser.pm",
+            "bytes": 9062,
+            "sha256": "81f532fb8f0e8a4f8ac5cc34d977bb00de6b0ba447f6e94e95e088fe5fac12a2"
+          },
+          {
+            "path": "lib/JQ/Lite/Runtime.pm",
+            "bytes": 1052,
+            "sha256": "90caa11bdd2261e4899777ff95aa69d022ed29c2aa7c5d2f60b146bf412d9ce3"
+          },
+          {
+            "path": "lib/JQ/Lite/Tokenizer.pm",
+            "bytes": 1367,
+            "sha256": "43291981b8795d89834528011da3d107aff6fc7e06174d31229aa47466377f8d"
+          },
+          {
+            "path": "lib/JQ/Lite/Util/Parsing.pm",
+            "bytes": 29011,
+            "sha256": "cdbdfcc88316b5d2222bcea006541de1e7e7be56fe815cbd4a141f8fe664ccc9"
+          },
+          {
+            "path": "lib/JQ/Lite/Util/Paths.pm",
+            "bytes": 22688,
+            "sha256": "61e273b48b4799cff13c33747d959aa08ef9e65a60a1f2325f1aee16324ca850"
+          },
+          {
+            "path": "lib/JQ/Lite/Util/Transform.pm",
+            "bytes": 59274,
+            "sha256": "578666323371740803c20422dfe476d1520b2093e681d158f39a6fea51fd28cf"
+          },
+          {
+            "path": "lib/JQ/Lite/Util.pm",
+            "bytes": 1546,
+            "sha256": "e9ab9fb74ba6d4878af76d578ab1fd7e6d6a2a0bdaf9920ca39ac8b7a49970d1"
+          },
+          {
+            "path": "lib/JQ/Lite/Value.pm",
+            "bytes": 2860,
+            "sha256": "e6abe74436d49f410074b870252c25270185602e0794e168d6fc74c7c636bcf1"
+          },
+          {
+            "path": "lib/JQ/Lite.pm",
+            "bytes": 28867,
+            "sha256": "157c7003504ac2076d04f4b30d0d2afd0f747043a6087a0ed574705f4b19669a"
+          },
+          {
+            "path": "bin/jq-lite",
+            "bytes": 36401,
+            "sha256": "c1fe1c223d9fbbefaefbe7f4cf788d5092243919f662269a6271b40081d11775"
+          }
+        ],
+        "runtime_bytes": 279009
+      },
+      "v3": {
+        "git_revision": "f7a523ac9812c133e8c2ac688b0d1b532528c042",
+        "runtime_diff": "",
+        "runtime_files": [
+          {
+            "path": "lib/JQ/Lite/AST.pm",
+            "bytes": 619,
+            "sha256": "5964635adedcd313c5e01e96e07d9ad7826bbec7c2577b0e2c2c1876de3985a4"
+          },
+          {
+            "path": "lib/JQ/Lite/Builtin/Aggregate.pm",
+            "bytes": 2294,
+            "sha256": "df5104b86cc13f9dfa24ead62cd45e6ac9a272d18d3d91ee8ebdacc8e3068684"
+          },
+          {
+            "path": "lib/JQ/Lite/Builtin/Array.pm",
+            "bytes": 2107,
+            "sha256": "883b56a04dd12c11b923c8c67962ebb715a02f68d5b91a91bc717d46737ea97c"
+          },
+          {
+            "path": "lib/JQ/Lite/Builtin/Encoding.pm",
+            "bytes": 663,
+            "sha256": "837c6f9df9da5c1271541219718d0c81ffdc5240ed53553dcb2b9534815af5dc"
+          },
+          {
+            "path": "lib/JQ/Lite/Builtin/Math.pm",
+            "bytes": 1689,
+            "sha256": "4262515b77cf0276bff203e0bc530d854058475567f94042d495ada37460607a"
+          },
+          {
+            "path": "lib/JQ/Lite/Builtin/Object.pm",
+            "bytes": 2169,
+            "sha256": "27acc9c6c2ee4e83f4e2a286f6cbb4025cea3eca66a842b841ccbddee76c834d"
+          },
+          {
+            "path": "lib/JQ/Lite/Builtin/String.pm",
+            "bytes": 2972,
+            "sha256": "a70adf25e1c79e13209389b87392c87ee9e8894a1b9a82a48289f16463ba65d4"
+          },
+          {
+            "path": "lib/JQ/Lite/Builtin/Type.pm",
+            "bytes": 1388,
+            "sha256": "b104fb439e4b882639a4ef352d06d88f5f8e218d7348409a0950239a466593b4"
+          },
+          {
+            "path": "lib/JQ/Lite/Builtin.pm",
+            "bytes": 1719,
+            "sha256": "9539409abaf2d90025f16edf07a679be805aa7824cba99e5b8116f36ec230429"
+          },
+          {
+            "path": "lib/JQ/Lite/Error.pm",
+            "bytes": 1183,
+            "sha256": "90f6c09f662a8903c4ab06fa2b4ee66a4355bcd3406d0d7a422df78b557a21ef"
+          },
+          {
+            "path": "lib/JQ/Lite/Evaluator.pm",
+            "bytes": 505,
+            "sha256": "7dccf33398d340b75cd9541774ca632c63b6f31bf8c498aade78d0f359b5515c"
+          },
+          {
+            "path": "lib/JQ/Lite/Expression.pm",
+            "bytes": 11347,
+            "sha256": "47be18f4fe37c6e4616b823100891e95540634c32a0a5b232265fcce9a794c68"
+          },
+          {
+            "path": "lib/JQ/Lite/Filters.pm",
+            "bytes": 89217,
+            "sha256": "64bdff1d194261492be8cdbed8b3d5462b898ce54f5431b4de2289e76f35fbd9"
+          },
+          {
+            "path": "lib/JQ/Lite/Parser.pm",
+            "bytes": 10914,
+            "sha256": "576ea3913b3960c4025499c862c01a0891a4b6d39a34eedbce2f71d2954ccd88"
+          },
+          {
+            "path": "lib/JQ/Lite/Runtime.pm",
+            "bytes": 2566,
+            "sha256": "f75c40f1b5deddfb8d2ee71993936d1d3437eae8de7f2e82c59b70021886a121"
+          },
+          {
+            "path": "lib/JQ/Lite/Tokenizer.pm",
+            "bytes": 1367,
+            "sha256": "43291981b8795d89834528011da3d107aff6fc7e06174d31229aa47466377f8d"
+          },
+          {
+            "path": "lib/JQ/Lite/Util/Parsing.pm",
+            "bytes": 84020,
+            "sha256": "e3cbcd9ffbebe7b917d321706cca7e5423be01324ff7fc272853c1ba7c022699"
+          },
+          {
+            "path": "lib/JQ/Lite/Util/Paths.pm",
+            "bytes": 38601,
+            "sha256": "4054382c84e1a65002e2418dbd1ab1c763258b48e62829228ea00c76768175fd"
+          },
+          {
+            "path": "lib/JQ/Lite/Util/Stream.pm",
+            "bytes": 359,
+            "sha256": "6d12bd6d5206dddde21197c0b8f840085fabb95e4adee3d4764b180bfda74c6d"
+          },
+          {
+            "path": "lib/JQ/Lite/Util/Transform.pm",
+            "bytes": 89371,
+            "sha256": "16d164a463d79ad921d137d29711fcaf08bd84c75514afb53f30bf74d9e7ddd7"
+          },
+          {
+            "path": "lib/JQ/Lite/Util.pm",
+            "bytes": 1719,
+            "sha256": "93f4286aaff0caa1754e931950c9d10b227c1345c3e8dfb88522b5c1c32c08cf"
+          },
+          {
+            "path": "lib/JQ/Lite/Value.pm",
+            "bytes": 3403,
+            "sha256": "f3e01979bdadc079d96fc693dec45b71eb1eb477fb26584789ab9c72b3102da6"
+          },
+          {
+            "path": "lib/JQ/Lite.pm",
+            "bytes": 29237,
+            "sha256": "47935164356e7b01afe0a28dab6457f46d3b610fa8e258c11e737783fb785d8e"
+          },
+          {
+            "path": "bin/jq-lite",
+            "bytes": 36606,
+            "sha256": "692240cf644326022b30941c7e427830aaf9fa6cf9fd2e61d33940f53037dbc2"
+          }
+        ],
+        "runtime_bytes": 416035
+      }
+    }
+  },
+  "fixture": {
+    "bytes": 10957540,
+    "sha256": "e8d26f93abd399c5ce6da68262caecb1c4729baa932510a38a99755a4e5fbd53"
+  },
+  "finished_utc": "2026-12-14T21:16:27.709910+00:00"
+}

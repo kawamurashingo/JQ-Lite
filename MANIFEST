@@ -382,3 +382,11 @@ t/v3_shared_drop_tail_slicing.t
 t/v3_library_run_query_contract.t
 docs/v3-release-evidence-2026-11-01.md
 docs/v3-3.01-release-notes.md
+docs/benchmarks/2026-12-15-f7a523a/1024-all.json
+docs/benchmarks/2026-12-15-f7a523a/1048576-all.json
+docs/benchmarks/2026-12-15-f7a523a/10485760-extract.json
+docs/benchmarks/2026-12-15-f7a523a/10485760-sort.json
+docs/benchmarks/2026-12-15-f7a523a/README.md
+docs/benchmarks/2026-12-15-f7a523a/10485760-filter.json
+docs/benchmarks/2026-12-15-f7a523a/local-extract-100m.json
+docs/benchmarks/2026-12-15-f7a523a/provenance.json
