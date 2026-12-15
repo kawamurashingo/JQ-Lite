@@ -3,6 +3,8 @@ use warnings;
 use Test::More;
 use JSON::PP ();
 use JQ::Lite;
+use JQ::Lite::Parser ();
+use JQ::Lite::Filters ();
 use JQ::Lite::Error ();
 
 my $jq = JQ::Lite->new;

@@ -53,6 +53,11 @@ Downstream code must not rely on these packages as compatibility-stable APIs mer
 
 Private methods, undocumented object fields, and other implementation details are likewise outside the compatibility contract.
 
+Private engine and filter modules may be loaded on demand. Applications using
+`new` and `run_query` need no additional imports. Internal tests or development
+tools that directly call a private package must load that package explicitly;
+they must not rely on it being loaded as a side effect of `use JQ::Lite`.
+
 If an internal package is promoted to public API in the future, that status must be stated explicitly in user-facing documentation and accompanied by tests for its promised behavior.
 
 ## Constructor contract

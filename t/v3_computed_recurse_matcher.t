@@ -2,6 +2,7 @@ use strict;
 use warnings;
 use Test::More;
 use JQ::Lite;
+use JQ::Lite::Util ();
 
 my @audited = (
     '.[.field][]? | .',

@@ -4,7 +4,6 @@ use strict;
 use warnings;
 
 use JQ::Lite::Error ();
-use JQ::Lite::Filters ();
 use JQ::Lite::Util ();
 
 sub new {
@@ -43,6 +42,8 @@ sub evaluate_filter {
         } @{$inputs};
     }
 
+    # Plain field paths above do not need the general filters or builtins.
+    require JQ::Lite::Filters;
     if (JQ::Lite::Filters::apply(
             $self->{owner}, $filter->source, $inputs, \@outputs
         ))
