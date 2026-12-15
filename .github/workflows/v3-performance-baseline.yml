@@ -1,0 +1,67 @@
+name: v3 performance baseline
+on:
+  pull_request:
+    branches: [v3-dev]
+    paths:
+      - .github/workflows/v3-performance-baseline.yml
+      - ci/v3-performance-baseline.py
+      - ci/test-v3-performance-baseline.py
+      - docs/v3-performance.md
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: smoke (1 KiB), full (through 10 MiB), or large (bounded 100 MiB diagnostic)
+        type: choice
+        options: [smoke, full, large]
+        default: smoke
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(inputs.profile == 'large' && '[{"fixture_bytes":104857600,"workload":"extract"},{"fixture_bytes":104857600,"workload":"filter"},{"fixture_bytes":104857600,"workload":"sum"},{"fixture_bytes":104857600,"workload":"sort"}]' || (github.event_name == 'pull_request' || inputs.profile == 'full') && '[{"fixture_bytes":1024,"workload":"all"},{"fixture_bytes":1048576,"workload":"all"},{"fixture_bytes":10485760,"workload":"extract"},{"fixture_bytes":10485760,"workload":"filter"},{"fixture_bytes":10485760,"workload":"sum"},{"fixture_bytes":10485760,"workload":"sort"}]' || '[{"fixture_bytes":1024,"workload":"all"}]') }}
+    steps:
+      - name: Check out benchmark tooling
+        uses: actions/checkout@v4
+        with:
+          path: tooling
+      - name: Check out stable v2.59
+        uses: actions/checkout@v4
+        with:
+          ref: 9b593cdc3c9b624305c0e5515978d861e41a4fa7
+          path: v2
+      - name: Check out current v3 candidate
+        uses: actions/checkout@v4
+        with:
+          ref: f7a523ac9812c133e8c2ac688b0d1b532528c042
+          path: v3
+      - name: Verify benchmark failure handling
+        run: python3 tooling/ci/test-v3-performance-baseline.py
+      - name: Measure
+        shell: bash
+        env:
+          FIXTURE_BYTES: ${{ matrix.fixture_bytes }}
+          WORKLOAD: ${{ matrix.workload }}
+          PROFILE: ${{ inputs.profile }}
+        run: |
+          set -euo pipefail
+          options=()
+          if [ "$PROFILE" = large ]; then
+            options=(--trials 1 --startup-trials 0 --trial-timeout 180 --workload-budget 240)
+          fi
+          python3 tooling/ci/v3-performance-baseline.py \
+            --v2-root "$PWD/v2" --v3-root "$PWD/v3" \
+            --fixture-bytes "$FIXTURE_BYTES" --workload "$WORKLOAD" \
+            --output "$PWD/results/baseline.json" "${options[@]}"
+      - name: Retain measurements, including partial failures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v3-performance-${{ matrix.fixture_bytes }}-${{ matrix.workload }}
+          path: results/baseline.json
+          if-no-files-found: error
+          retention-days: 30

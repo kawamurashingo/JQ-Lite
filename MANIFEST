@@ -47,6 +47,9 @@ lib/JQ/Lite/Util/Stream.pm
 lib/JQ/Lite/Util/Transform.pm
 LICENSE
 ci/fail-on-test-stderr.sh
+ci/v3-performance-baseline.py
+ci/test-v3-performance-baseline.py
+docs/v3-performance.md
 ci/check-public-version-order.pl
 ci/verify-actions-exposure-snapshot.pl
 ci/inventory-cpan-jq-lite-index.pl
