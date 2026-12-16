@@ -13,10 +13,12 @@ From a checkout containing this tooling:
 
 ```sh
 git worktree add --detach ../jq-lite-v2 9b593cdc3c9b624305c0e5515978d861e41a4fa7
-git worktree add --detach ../jq-lite-v3 f7a523ac9812c133e8c2ac688b0d1b532528c042
+git worktree add --detach ../jq-lite-v3 fd2b4f608a9027e8bf783c58f1d563cd11c73201
 python3 ci/test-v3-performance-baseline.py
 python3 ci/v3-performance-baseline.py \
   --v2-root ../jq-lite-v2 --v3-root ../jq-lite-v3 \
+  --expect-v2-revision 9b593cdc3c9b624305c0e5515978d861e41a4fa7 \
+  --expect-v3-revision fd2b4f608a9027e8bf783c58f1d563cd11c73201 \
   --fixture-bytes 1048576 --workload filter --output results/filter-1m.json
 ```
 
@@ -73,6 +75,15 @@ using Git worktrees, and inspect the file fingerprints when comparing results.
 The `v3 performance baseline` workflow uses immutable source pins and uploads
 only the measurement JSON, including partial failures, for 30 days. Download it
 before expiry when retaining long-term evidence. No source package is uploaded.
+The active v3 pin is the 3.01 release-validation candidate `fd2b4f6` from
+[#932](https://github.com/kawamurashingo/JQ-Lite/pull/932), including the on-demand
+loading improvement in #967. The subsequent tooling-only development commit
+`42f5354` changes no library or CLI runtime files. Both workflow pins are passed
+to the runner as expected revisions: a mismatched revision, modified runtime
+files, or unavailable Git status fails before measurement. Manual runs may omit
+the expected-revision flags when measuring unpacked source, but then cannot
+certify an immutable Git pin.
+
 Its PR matrix runs six independent jobs: all four workloads at 1 KiB and 1 MiB,
 then four separate 10 MiB workloads. Results are informational; there is no
 absolute speed threshold on shared runners. Correctness and incomplete runs do
@@ -89,6 +100,8 @@ the time limits explicitly and disclose the host's memory and practical cost:
 ```sh
 python3 ci/v3-performance-baseline.py \
   --v2-root ../jq-lite-v2 --v3-root ../jq-lite-v3 \
+  --expect-v2-revision 9b593cdc3c9b624305c0e5515978d861e41a4fa7 \
+  --expect-v3-revision fd2b4f608a9027e8bf783c58f1d563cd11c73201 \
   --fixture-bytes 104857600 --workload extract \
   --trials 1 --startup-trials 0 --trial-timeout 180 --workload-budget 240 \
   --output results/extract-100m.json
@@ -96,8 +109,8 @@ python3 ci/v3-performance-baseline.py \
 
 ## Existing candidate evidence and limits
 
-The following historical same-host measurements used v2.59 `9b593cd`, current
-v3 candidate `f7a523a`, jq 1.7, Debian 13, Perl 5.40.1 and an AMD EPYC 9V74 shared
+The following historical same-host measurements used v2.59 `9b593cd`,
+earlier v3 candidate `f7a523a`, jq 1.7, Debian 13, Perl 5.40.1 and an AMD EPYC 9V74 shared
 host. Query: `[.[] | select(.id > 10)]`. Each used a warmup and ten trials, with
 correct ordered output and clean stderr. Their wall scope included capture and
 Python decoding, so retain them separately from the revised protocol above.
@@ -137,7 +150,7 @@ package estimates, not measured layer growth, and the jq package version differs
 from jq 1.7 in timing tests. With full Perl present, count the application files
 separately; do not charge a shared Perl runtime once per application.
 
-Remaining evidence on #963: rerun all workloads against the current pin, retain
+Remaining evidence on #963: complete the new candidate run against `fd2b4f6`, retain
 the resulting raw JSON with the summary, and assess the bounded 100 MiB case.
 Source-distribution and installation sizes need separate repeated build/install
 commands; the CLI timing tool does not measure them. No release decision follows
