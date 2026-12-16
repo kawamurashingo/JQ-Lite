@@ -114,10 +114,21 @@ def runtime_metadata(root):
                          "sha256": hashlib.sha256(data).hexdigest()})
     return {
         "git_revision": optional_command(["git", "-C", str(root), "rev-parse", "HEAD"]),
-        "runtime_diff": optional_command(["git", "-C", str(root), "status", "--porcelain", "--", "lib", "bin"]),
+        "runtime_diff": optional_command(["git", "-C", str(root), "status", "--porcelain", "--untracked-files=all", "--ignored=matching", "--", "lib", "bin"]),
         "runtime_files": manifest,
         "runtime_bytes": sum(item["bytes"] for item in manifest),
     }
+
+
+def verify_runtime_revision(name, metadata, expected):
+    """Reject a wrong SHA or modified runtime when an immutable pin is requested."""
+    if expected is None:
+        return
+    if metadata["git_revision"] != expected:
+        raise ValueError(f"{name} revision mismatch: expected {expected}, "
+                         f"got {metadata['git_revision']}")
+    if metadata["runtime_diff"] != "":
+        raise ValueError(f"{name} runtime checkout is dirty or could not be verified")
 
 
 def file_sha256(path):
@@ -258,6 +269,8 @@ def arguments():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--v2-root", type=Path, required=True)
     parser.add_argument("--v3-root", type=Path, required=True)
+    parser.add_argument("--expect-v2-revision", help="require this exact clean v2 runtime commit")
+    parser.add_argument("--expect-v3-revision", help="require this exact clean v3 runtime commit")
     parser.add_argument("--fixture-bytes", type=positive_int, default=1024)
     parser.add_argument("--workload", choices=["all", *QUERIES], default="all")
     parser.add_argument("--trials", type=positive_int, default=10)
@@ -284,6 +297,7 @@ def main():
         "started_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         "protocol": {"seed": 963, "warmups": 1, "trials": args.trials,
                      "requested_bytes": args.fixture_bytes, "trial_timeout_seconds": limit,
+                     "expected_revisions": {"v2": args.expect_v2_revision, "v3": args.expect_v3_revision},
                      "workload_budget_seconds": budget,
                      "wall_scope": "launch through process exit; excludes Python JSON decoding and verification",
                      "rss_scope": "GNU time %M per CLI process, in KiB; excludes the Python harness",
@@ -293,6 +307,8 @@ def main():
     save(report, args.output)
     try:
         report["environment"] = environment(commands, roots)
+        for name, expected in (("v2", args.expect_v2_revision), ("v3", args.expect_v3_revision)):
+            verify_runtime_revision(name, report["environment"]["implementations"][name], expected)
         if report["environment"]["jq"] != "jq-1.7":
             raise ValueError("requires exactly jq 1.7")
         if not report["environment"]["gnu_time"]:
