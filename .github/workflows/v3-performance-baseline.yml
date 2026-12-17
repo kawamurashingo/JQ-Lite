@@ -16,6 +16,9 @@ on:
         default: smoke
 permissions:
   contents: read
+env:
+  V2_REVISION: 9b593cdc3c9b624305c0e5515978d861e41a4fa7
+  V3_REVISION: fd2b4f608a9027e8bf783c58f1d563cd11c73201
 jobs:
   benchmark:
     runs-on: ubuntu-24.04
@@ -32,12 +35,12 @@ jobs:
       - name: Check out stable v2.59
         uses: actions/checkout@v4
         with:
-          ref: 9b593cdc3c9b624305c0e5515978d861e41a4fa7
+          ref: ${{ env.V2_REVISION }}
           path: v2
       - name: Check out current v3 candidate
         uses: actions/checkout@v4
         with:
-          ref: f7a523ac9812c133e8c2ac688b0d1b532528c042
+          ref: ${{ env.V3_REVISION }}
           path: v3
       - name: Verify benchmark failure handling
         run: python3 tooling/ci/test-v3-performance-baseline.py
@@ -55,6 +58,7 @@ jobs:
           fi
           python3 tooling/ci/v3-performance-baseline.py \
             --v2-root "$PWD/v2" --v3-root "$PWD/v3" \
+            --expect-v2-revision "$V2_REVISION" --expect-v3-revision "$V3_REVISION" \
             --fixture-bytes "$FIXTURE_BYTES" --workload "$WORKLOAD" \
             --output "$PWD/results/baseline.json" "${options[@]}"
       - name: Retain measurements, including partial failures

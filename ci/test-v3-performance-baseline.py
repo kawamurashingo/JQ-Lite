@@ -20,6 +20,46 @@ spec.loader.exec_module(baseline)
 
 
 class BenchmarkTests(unittest.TestCase):
+    def test_required_revision_rejects_wrong_or_unverifiable_runtime(self):
+        pin = "a" * 40
+        baseline.verify_runtime_revision("v3", {"git_revision": pin, "runtime_diff": ""}, pin)
+        for metadata in ({"git_revision": "b" * 40, "runtime_diff": ""},
+                         {"git_revision": None, "runtime_diff": None},
+                         {"git_revision": pin, "runtime_diff": " M lib/JQ/Lite.pm"},
+                         {"git_revision": pin, "runtime_diff": None}):
+            with self.subTest(metadata=metadata), self.assertRaisesRegex(ValueError, "v3"):
+                baseline.verify_runtime_revision("v3", metadata, pin)
+        # Unpacked sources remain supported if no exact revision was requested.
+        baseline.verify_runtime_revision("v3", {"git_revision": None, "runtime_diff": None}, None)
+
+    def test_runtime_revision_checks_actual_git_checkout(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "lib").mkdir()
+            (root / "bin").mkdir()
+            module = root / "lib" / "Example.pm"
+            module.write_text("1;\n")
+            (root / "bin" / "jq-lite").write_text("#!/usr/bin/perl\n")
+            subprocess.run(["git", "init", "-q", str(root)], check=True, capture_output=True)
+            subprocess.run(["git", "-C", str(root), "add", "."], check=True, capture_output=True)
+            subprocess.run(["git", "-C", str(root), "-c", "user.name=Benchmark test",
+                            "-c", "user.email=test@example.invalid", "commit", "-qm", "fixture"],
+                           check=True, capture_output=True)
+            metadata = baseline.runtime_metadata(root)
+            pin = metadata["git_revision"]
+            self.assertRegex(pin, "^[0-9a-f]{40}$")
+            baseline.verify_runtime_revision("v3", metadata, pin)
+            module.write_text("2;\n")
+            with self.assertRaisesRegex(ValueError, "dirty"):
+                baseline.verify_runtime_revision("v3", baseline.runtime_metadata(root), pin)
+            module.write_text("1;\n")
+            (root / "lib" / "Untracked.pm").write_text("1;\n")
+            with self.assertRaisesRegex(ValueError, "dirty"):
+                baseline.verify_runtime_revision("v3", baseline.runtime_metadata(root), pin)
+            (root / ".git" / "info" / "exclude").write_text("lib/Untracked.pm\n")
+            with self.assertRaisesRegex(ValueError, "dirty"):
+                baseline.verify_runtime_revision("v3", baseline.runtime_metadata(root), pin)
+
     def test_large_budget_fits_all_trials_and_warmup(self):
         self.assertEqual(baseline.measurement_limits(10485760, 10), (120, 1320))
         self.assertEqual(baseline.measurement_limits(1024, 10), (30, 90))
