@@ -1142,20 +1142,7 @@ sub _evaluate_value_expression {
                             if ($type ne 'null') {
                                 # Match the established start/end error
                                 # categories for indexed slice sources.
-                                my @bounds = ($start, $end);
-                                for my $index (0 .. $#bounds) {
-                                    my $bound = $bounds[$index];
-                                    next unless defined $bound;
-                                    unless (JQ::Lite::Value::type_of($bound)
-                                        eq 'number')
-                                    {
-                                        die JQ::Lite::Error::Evaluation->new(
-                                            message => $index
-                                                ? 'slice(): length must be numeric'
-                                                : 'slice(): start must be numeric'
-                                        );
-                                    }
-                                }
+                                _validate_stream_slice_bounds($start, $end);
                             }
                             $value = _apply_value_bracket_slice(
                                 $item, $start, $end
@@ -1575,20 +1562,7 @@ sub _evaluate_value_expression {
                         # categories for existing v2 callers while
                         # rejecting JSON booleans and numeric-looking
                         # strings before their Perl overload can coerce.
-                        my @bounds = ($start, $end);
-                        for my $index (0 .. $#bounds) {
-                            my $bound = $bounds[$index];
-                            next unless defined $bound;
-                            unless (JQ::Lite::Value::type_of($bound)
-                                eq 'number')
-                            {
-                                die JQ::Lite::Error::Evaluation->new(
-                                    message => $index
-                                        ? 'slice(): length must be numeric'
-                                        : 'slice(): start must be numeric'
-                                );
-                            }
-                        }
+                        _validate_stream_slice_bounds($start, $end);
                     }
                     push @values,
                         _apply_value_bracket_slice($source, $start, $end);
@@ -2193,6 +2167,19 @@ sub _emit_slice_bound_stream {
         return;
     }
     $emit->($_) for $self->run_query(_encode_json($context), $copy);
+}
+
+# Preserve the start/end error categories without coercing JSON values.
+sub _validate_stream_slice_bounds {
+    for my $index (0 .. $#_) {
+        next unless defined $_[$index];
+        next if JQ::Lite::Value::type_of($_[$index]) eq 'number';
+        die JQ::Lite::Error::Evaluation->new(
+            message => $index
+                ? 'slice(): length must be numeric'
+                : 'slice(): start must be numeric'
+        );
+    }
 }
 
 # Value-context bracket slices use jq's floor(start)/ceil(end) rounding
