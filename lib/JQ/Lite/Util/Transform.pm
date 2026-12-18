@@ -684,19 +684,12 @@ sub _evaluate_coalesce_operand {
 
     return () unless defined $expr;
 
-    my $copy = $expr;
-    $copy =~ s/^\s+|\s+$//g;
+    my $copy = _strip_wrapping_parens($expr);
     return () if $copy eq '';
 
-    while ($copy =~ /^\((.*)\)$/) {
-        $copy = $1;
-        $copy =~ s/^\s+|\s+$//g;
-    }
-
-    if ($copy =~ /^(.*?)\s*\/\/\s*(.+)$/) {
-        my ($lhs, $rhs) = ($1, $2);
-        my $result = _apply_coalesce($self, $context, $lhs, $rhs);
-        return ($result);
+    my ($lhs, $rhs) = _split_top_level_operator($copy, '//');
+    if (defined($lhs) && defined($rhs) && $lhs =~ /\S/ && $rhs =~ /\S/) {
+        return _apply_coalesce($self, $context, $lhs, $rhs);
     }
 
     if ($copy eq '.') {

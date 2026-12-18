@@ -67,7 +67,7 @@ subtest 'named slice comparisons retain null without inventing streams' => sub {
             [JSON::PP::true], "missing/null slice differs from 0: $input");
         is_deeply([$jq->run_query($input, 'null == .a[0:1]')],
             [JSON::PP::true], "RHS missing/null slice equals null: $input");
-        my $expected = JSON::PP->new->decode($input);
+        my $expected = JSON::PP->new->allow_nonref->decode($input);
         is_deeply([$jq->run_query($input, 'select(.a[0:1] == null)')],
             [$expected], "select keeps null-valued named slice: $input");
     }
