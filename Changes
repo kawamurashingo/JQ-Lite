@@ -1,3 +1,15 @@
+3.02  2026-12-19
+    - Fix runaway recursion in field selection after an iterator, including
+      .[].ms and [.[].ms]. Missing fields retain their null values.
+    - Evaluate add and length on the same input in arithmetic expressions.
+      For example, [.[].ms] | add / length now computes the mean.
+    - Fix del(.token) silently retaining the token field. Dotted literal
+      paths support nested fields and array indices. Quoted keys such as
+      del(".token") still target the literal key. Unsupported dotted
+      selectors raise an error. Use delpaths for multiple paths.
+    - Users who relied on dotted del paths in 3.01 should check previously
+      generated output for fields that may have been retained.
+
 3.01  2026-12-19
     - Defer private engine loading until querying, and general filters until needed, reducing startup work for construction, identity and named field paths.
     - Separate parsing, evaluation and builtins while keeping the existing dependencies.
