@@ -115,4 +115,18 @@ like($string_number_error, qr/addition operands/i, 'string plus number error mes
     like("$error", qr/Modulo by zero/, 'modulo by zero keeps its runtime message');
 }
 
+{
+    # Fail on recursion immediately instead of exhausting memory on regression.
+    local $SIG{__WARN__} = sub { die @_ };
+    my $rows = '[{"ms":35},{"ms":820},{"ms":240},{"ms":45}]';
+    is_deeply([$jq->run_query($rows, '.[].ms')], [35,820,240,45], 'ordered field stream');
+    is_deeply([$jq->run_query('[{},{"ms":0}]', '[.[].ms]')], [[undef,0]], 'retain null and zero');
+    is_deeply([$jq->run_query('[]', '[.[].ms]')], [[]], 'empty iterator');
+    is_deeply([$jq->run_query($rows, '[.[].ms] | add / length')], [285], 'mean of projected fields');
+    is_deeply([$jq->run_query('[1,2]', 'add/length')], [1.5], 'fractional mean');
+    is_deeply([$jq->run_query('[1,2]', '(add + 1) / length')], [2], 'grouped builtin operands');
+    is_deeply([$jq->run_query('{"add":8,"length":2}', '.add / .length')], [4], 'field names stay paths');
+    ok(!eval { $jq->run_query('[]', 'add / length'); 1 }, 'empty mean raises a runtime error');
+}
+
 done_testing;

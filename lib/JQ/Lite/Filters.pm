@@ -40,6 +40,7 @@ sub apply {
             || $normalized =~ /\[(?:\s+-?\d+\s*|-?\d+\s+)\]/
             || $normalized =~ /\[\d+\]/
             || $normalized =~ /\[-[1-9]\d*\]/
+            || $normalized =~ /\]\s*\./
             || index($normalized, '?') >= 0
             || $normalized =~ /\[\s*\./
             || index($normalized, '"') >= 0)
@@ -1825,6 +1826,27 @@ sub apply {
         if ($part =~ /^del\((.+?)\)$/) {
             my $key = $1;
             $key =~ s/^\s+|\s+$//g;             # allow whitespace around argument
+            # Quoted and bare keys retain the legacy literal-key contract.
+            # A leading dot outside quotes denotes a jq path.
+            if ($key =~ /\A\./) {
+                my $steps = JQ::Lite::Util::_parse_v3_literal_iterator_path($key, 0, 1);
+                die JQ::Lite::Error::Parse->new(
+                    message => 'del() requires a literal field or index path'
+                ) unless $steps && @$steps && !grep {
+                    @$_ != 2 || ($_->[0] ne 'field' && $_->[0] ne 'index')
+                } @$steps;
+                my @segments = map {
+                    +{ type => $_->[0] eq 'field' ? 'key' : 'index', value => $_->[1] }
+                } @$steps;
+                @$out_ref = map {
+                    # Refuse invalid container types before deleting on a copy.
+                    JQ::Lite::Util::_traverse_v3_field_iterator($_, $key, $steps);
+                    my $copy = JQ::Lite::Util::_clone_for_assignment($_);
+                    JQ::Lite::Util::_delete_update_assignment_path($copy, \@segments);
+                    $copy
+                } @results;
+                return 1;
+            }
             $key =~ s/^['"](.*?)['"]$/$1/;  # remove quotes
 
             @next_results = map {

@@ -856,7 +856,7 @@ sub _parse_v3_computed_selector_prefix {
 }
 
 sub _parse_v3_literal_iterator_path {
-    my ($path, $slice_path) = @_;
+    my ($path, $slice_path, $allow_plain_fields) = @_;
     return undef unless defined($path) && length($path);
 
     my $rest = $path;
@@ -1031,7 +1031,7 @@ sub _parse_v3_literal_iterator_path {
             && $after_step;
     }
 
-    return ($has_iterator || $has_computed_key
+    return ($allow_plain_fields || $has_iterator || $has_computed_key
         || $has_optional_numeric_index || $has_optional_field
         || $has_strict_negative_index || $has_strict_positive_index
         || $has_strict_bracket_quoted_field || $has_strict_dot_quoted_field)

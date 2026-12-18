@@ -494,4 +494,14 @@ for my $case (
     is($res_scalar_paths->{err}, '', 'paths(scalars) on scalar emits no errors');
 }
 
+for my $case (
+    ['[.[].ms] | add / length', '[{"ms":1},{"ms":2}]', '1.5'],
+    ['del(.token) | .port = 443', '{"port":80,"token":"demo"}', '{"port":443}'],
+) {
+    my ($query, $input, $expected) = @$case;
+    my $res = run_cmd(cmd => [$BIN, '-c', $query], stdin => "$input\n");
+    is($res->{rc}, 0, "$query exits successfully");
+    is($res->{out}, "$expected\n", "$query output");
+    is($res->{err}, '', "$query emits no warnings");
+}
 done_testing();

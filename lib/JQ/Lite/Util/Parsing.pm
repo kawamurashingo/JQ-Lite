@@ -1459,6 +1459,13 @@ sub _evaluate_value_expression {
         my ($ok, $value) = JQ::Lite::Expression::evaluate(
             expr          => $copy,
             context       => $context,
+            resolve_filter => sub {
+                my ($name, $input) = @_;
+                require JQ::Lite::Builtin;
+                my ($handled, $values) = JQ::Lite::Builtin->dispatch($self, $name, [$input]);
+                die "Expected one value from $name" unless $handled && @$values == 1;
+                return $values->[0];
+            },
             resolve_path  => sub {
                 my ($ctx, $path) = @_;
                 return $ctx if !defined $path || $path eq '';

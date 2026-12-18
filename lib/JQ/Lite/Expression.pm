@@ -45,6 +45,7 @@ sub evaluate {
                 resolve_path  => $resolve_path,
                 coerce_number => $coerce_number,
                 builtins      => $builtins,
+                resolve_filter => $opts{resolve_filter},
             }
         );
     };
@@ -359,6 +360,12 @@ sub _eval_node {
     return $node->{value} if $node->{type} eq 'BOOLEAN';
     return undef if $node->{type} eq 'NULL';
     return $opts->{context} if $node->{type} eq 'CURRENT';
+
+    if ($node->{type} eq 'IDENT' && $opts->{resolve_filter}
+        && $node->{name} =~ /\A(?:add|length)\z/)
+    {
+        return $opts->{resolve_filter}->($node->{name}, $opts->{context});
+    }
 
     if ($node->{type} eq 'PATH') {
         return $opts->{resolve_path}->($opts->{context}, $node->{value});

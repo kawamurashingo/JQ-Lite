@@ -458,7 +458,15 @@ Example:
 
 If the key does not exist, returns the original hash unchanged.
 
-If applied to a non-hash object, returns the object unchanged.
+The legacy quoted-key form passes through non-object inputs.
+A leading dot outside quotes selects a literal path. Missing fields
+are ignored. Invalid container types and unsupported selectors raise errors.
+
+  del(.token)            # remove the token field
+  del(.users[0].token)   # remove a field on the first user
+  del(".token")          # remove the literal key beginning with a dot
+
+Use C<delpaths> for multiple paths.
 
 =item * delpaths(paths)
 
