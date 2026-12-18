@@ -1789,15 +1789,26 @@ sub apply {
             $key_path =~ s/^\.//;  # Remove leading dot
         
             my $cmp = JQ::Lite::Util::_smart_cmp();
+            my $simple_key = $part =~ /\Asort_by\(\.[A-Za-z_]\w*\)\z/;
             @next_results = ();
-        
+
             for my $item (@results) {
                 if (ref $item eq 'ARRAY') {
                     my @sorted = sort {
-                        my $a_val = (JQ::Lite::Util::_traverse($a, $key_path))[0] // '';
-                        my $b_val = (JQ::Lite::Util::_traverse($b, $key_path))[0] // '';
-
-                        $cmp->($a_val, $b_val);
+                        # The default one-step traversal on a plain hash
+                        # only probes that field. Keep the generic visitor
+                        # for nested arrays, complex keys and tied hashes.
+                        if ($simple_key && ref($a) eq 'HASH' && ref($b) eq 'HASH'
+                            && !defined(tied %$a) && !defined(tied %$b)) {
+                            my $a_val = exists $a->{$key_path} ? $a->{$key_path} : undef;
+                            my $b_val = exists $b->{$key_path} ? $b->{$key_path} : undef;
+                            $cmp->($a_val // '', $b_val // '');
+                        }
+                        else {
+                            my $a_val = (JQ::Lite::Util::_traverse($a, $key_path))[0] // '';
+                            my $b_val = (JQ::Lite::Util::_traverse($b, $key_path))[0] // '';
+                            $cmp->($a_val, $b_val);
+                        }
                     } @$item;
         
                     push @next_results, \@sorted;
