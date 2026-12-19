@@ -1,3 +1,10 @@
+3.03  2026-12-19
+    - Keep the jq // alternative operator from being consumed as a comment
+      by older JSON::PP releases, including 2.27300_01 from Perl 5.24.4.
+    - Preserve quoted double slashes in fallback values such as URLs.
+    - Allow scalar JSON in reduce and slice test expectations on older
+      JSON::PP versions. No dependency or minimum Perl version changes.
+
 3.02  2026-12-19
     - Fix runaway recursion in field selection after an iterator, including
       .[].ms and [.[].ms]. Missing fields retain their null values.

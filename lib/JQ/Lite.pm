@@ -6,7 +6,7 @@ use warnings;
 use JSON::PP ();
 use JQ::Lite::Error ();
 
-our $VERSION = '3.02';
+our $VERSION = '3.03';
 
 sub new {
     my ($class, %opts) = @_;
@@ -65,7 +65,7 @@ JQ::Lite - jq-compatible JSON query engine in pure Perl (no external binaries)
 
 =head1 VERSION
 
-Version 3.02
+Version 3.03
 
 =head1 SYNOPSIS
 
