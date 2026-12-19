@@ -340,7 +340,8 @@ sub _is_callable {
 
 sub _peek {
     my ($state) = @_;
-    return $state->{tokens}[ $state->{pos} ] // { type => 'EOF', value => undef };
+    my $token = $state->{tokens}[ $state->{pos} ];
+    return defined($token) ? $token : { type => 'EOF', value => undef };
 }
 
 sub _next {
