@@ -2,13 +2,13 @@
 
 use strict;
 use warnings;
-use JSON::PP;
 use Encode qw(decode encode is_utf8);
 use IO::File;
 use FindBin;
 use Term::ANSIColor;
 use Getopt::Long qw(GetOptions :config no_ignore_case bundling no_pass_through);
 use lib "$FindBin::Bin/../lib";
+use JSON::PP;
 use JQ::Lite;
 use JQ::Lite::Util ();
 
