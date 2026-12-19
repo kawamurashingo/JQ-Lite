@@ -137,6 +137,7 @@ t/keys_unsorted.t
 t/leaf_paths.t
 t/length.t
 t/library_errors.t
+t/run_data.t
 t/v3_library_api_contract.t
 t/v3_library_cold_start.t
 t/limit.t
