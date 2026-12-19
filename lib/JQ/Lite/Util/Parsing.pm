@@ -38,6 +38,16 @@ sub _decode_json {
     return $JSON_DECODER->decode($text);
 }
 
+# JSON::PP 2.27300_01 accepts // comments even in strict mode. When
+# probing a filter for a JSON literal, keep jq alternatives for the
+# evaluator. Skip quoted JSON strings, including escaped quotes and URLs.
+sub _decode_query_literal {
+    my ($text) = @_;
+    die "jq alternative is not a JSON literal\n"
+        if index($text, '//') >= 0 && $text =~ m{"(?:[^"\\]++|\\.)*+"(*SKIP)(*FAIL)|//}s;
+    return _decode_json($text);
+}
+
 # Fixed bracket pairs are shared by independent parser scans. Their quote,
 # nesting, and early-return policies stay local to each parser.
 my %BRACKET_PAIRS = (
@@ -1212,7 +1222,7 @@ sub _evaluate_value_expression {
     # Decode compound JSON literals before inspecting expression operators
     # or treating brackets as paths. Nonliteral constructors retain fallback.
     if ($copy =~ /\A[\[\{]/) {
-        my $decoded = eval { _decode_json($copy) };
+        my $decoded = eval { _decode_query_literal($copy) };
         return ([ $decoded ], 1) unless $@;
     }
 
@@ -1688,7 +1698,7 @@ sub _evaluate_value_expression {
         }
     }
 
-    my $decoded = eval { _decode_json($copy) };
+    my $decoded = eval { _decode_query_literal($copy) };
     if (!$@) {
         return ([ $decoded ], 1);
     }
@@ -1911,7 +1921,7 @@ sub _emit_slice_bound_stream {
     my $copy = _strip_wrapping_parens($expr);
     $copy =~ s/^\s+|\s+$//g;
 
-    my $literal = eval { _decode_json($copy) };
+    my $literal = eval { _decode_query_literal($copy) };
     if (!$@) {
         $emit->($literal);
         return;
@@ -1941,7 +1951,7 @@ sub _emit_slice_bound_stream {
         # grouping; leave optional path steps and operator precedence
         # to their existing evaluators.
         return if $operand eq 'empty';
-        my $optional_literal = eval { _decode_json($operand) };
+        my $optional_literal = eval { _decode_query_literal($operand) };
         if (!$@) {
             $emit->($optional_literal);
             return;

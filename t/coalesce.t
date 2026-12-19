@@ -56,4 +56,15 @@ ok(@false_rhs && JSON::PP::is_bool($false_rhs[0]) && !$false_rhs[0],
 my @nested_false = $jq->run_query('null', 'false // null // 5');
 is_deeply(\@nested_false, [5], 'nested alternative skips false and null');
 
+for my $case (
+    ['null // "https://example.org"', 'https://example.org'],
+    ['"https://example.org" // 5', 'https://example.org'],
+    ['false // null // "a//b"', 'a//b'],
+    ['null // ["a//b"]', ['a//b']],
+    ['"a\\"//b" // 0', 'a"//b'],
+) {
+    is_deeply([$jq->run_query('null', $case->[0])], [$case->[1]],
+        "quoted slashes in $case->[0]");
+}
+
 done_testing;

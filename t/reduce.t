@@ -23,7 +23,7 @@ is($last_name[0], 'bob', 'reduce assigns variable value without arithmetic');
 
 for my $literal ('false', '0', 'null') {
     is_deeply([ $jq->run_query("[1,$literal]", 'reduce .[] as $n (null; $n)') ],
-        [ JSON::PP->new->decode($literal) ], "reduce retains $literal as a value");
+        [ JSON::PP->new->allow_nonref->decode($literal) ], "reduce retains $literal as a value");
 }
 is_deeply([ $jq->run_query('[1]', 'reduce .[] as $n ("abcd"; length)') ],
     [4], 'reduce evaluates update filters against the accumulator');

@@ -1987,25 +1987,14 @@ sub apply {
         }
 
         # support for jq's alternative operator: lhs // rhs
-        my $coalesce_expr = $part;
-        if (defined $coalesce_expr) {
-            my $stripped = $coalesce_expr;
-            while ($stripped =~ /^\((.*)\)$/) {
-                $stripped = $1;
-                $stripped =~ s/^\s+|\s+$//g;
-            }
-
-            if ($stripped =~ /^(.*?)\s*\/\/\s*(.+)$/) {
-                my ($lhs_raw, $rhs_raw) = ($1, $2);
-                my $lhs_expr = $lhs_raw;
-                my $rhs_expr = $rhs_raw;
-                $lhs_expr =~ s/^\s+|\s+$//g;
-                $rhs_expr =~ s/^\s+|\s+$//g;
-
-                @next_results = map { JQ::Lite::Util::_apply_coalesce($self, $_, $lhs_expr, $rhs_expr) } @results;
-                @$out_ref = @next_results;
-                return 1;
-            }
+        # Reuse the quote-aware split above. A URL may itself contain //.
+        if (defined($fallback_lhs) && defined($fallback_rhs)
+            && $fallback_lhs =~ /\S/ && $fallback_rhs =~ /\S/)
+        {
+            @$out_ref = map {
+                JQ::Lite::Util::_apply_coalesce($self, $_, $fallback_lhs, $fallback_rhs)
+            } @results;
+            return 1;
         }
 
         # support for default(value)
