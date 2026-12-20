@@ -438,7 +438,7 @@ sub _apply_delpaths {
     return $value if !defined $value;
     return $value if !ref $value || JSON::PP::is_bool($value);
 
-    $filter //= '';
+    $filter = '' unless defined $filter;
     $filter =~ s/^\s+|\s+$//g;
     return $value if $filter eq '';
 
@@ -1813,7 +1813,7 @@ sub _string_predicate_result {
     return JSON::PP::false if ref $value;
     return JSON::PP::false if !_is_string_scalar($value);
 
-    $needle //= '';
+    $needle = '' unless defined $needle;
     my $len = length $needle;
 
     if ($mode eq 'start') {
@@ -2434,7 +2434,7 @@ sub _parse_slice_argument {
 sub _split_semicolon_arguments {
     my ($raw, $expected) = @_;
 
-    $raw //= '';
+    $raw = '' unless defined $raw;
 
     my @segments;
     my $current   = '';
