@@ -213,6 +213,49 @@ Administrator privileges are not required.
 
 ## Containers
 
+### Official Perl image
+
+The [official Perl image](https://hub.docker.com/_/perl) includes `cpanm`.
+With Docker running on macOS or Linux, start a temporary shell:
+
+```bash
+docker run --rm -it perl:5.44 bash
+```
+
+Inside the container, install JQ::Lite from CPAN and try a filter:
+
+```bash
+cpanm JQ::Lite
+printf '%s\n' '{"users":[{"name":"Ada"},{"name":"Lin"}]}' | jq-lite -r '.users[].name'
+```
+
+Expected output from the filter:
+
+```text
+Ada
+Lin
+```
+
+Type `exit` to remove the temporary container and its installed modules.
+To keep jq-lite available across runs, build an image with this Dockerfile:
+
+```dockerfile
+FROM perl:5.44
+RUN cpanm JQ::Lite
+ENTRYPOINT ["jq-lite"]
+```
+
+From the directory containing the Dockerfile, build the image and pipe JSON
+to it from the host. The `-i` flag keeps standard input open.
+
+```bash
+docker build -t jq-lite-local .
+printf '%s\n' '{"name":"Ada"}' | docker run --rm -i jq-lite-local -r '.name'
+# Ada
+```
+
+### Alpine Linux
+
 ```dockerfile
 FROM alpine
 RUN apk add --no-cache jq-lite # or perl-jq-lite
