@@ -5138,3 +5138,10 @@
 {"name":"v3-deep-slice-bound-previous-slice","input":{"a":[0,1,2,3],"s":[2],"t":[0]},"filter":"[.a[0:.s[.t[0]]][1:2]]","status":"compatible","expected":"ok"}
 {"name":"v3-deep-slice-bound-iterator-source","input":{"a":[{},{"b":[3,4]}],"s":[1],"t":[0]},"filter":"[.a[].b[0:.s[.t[0]]]]","status":"compatible","expected":"ok"}
 {"name":"v3-deep-slice-bound-post-index","input":{"a":[{"x":3},{"x":4}],"s":[1],"t":[0]},"filter":"[.a[0:.s[.t[0]]][0].x]","status":"compatible","expected":"ok"}
+{"name":"bare-chained-iterators-order","input":[[3,1],[],[2]],"filter":".[][]","status":"compatible","expected":"ok"}
+{"name":"bare-chained-iterators-duplicates","input":[[1],[1]],"filter":".[][]","status":"compatible","expected":"ok"}
+{"name":"bare-chained-iterators-empty","input":[[],[]],"filter":".[][]","status":"compatible","expected":"ok"}
+{"name":"bare-chained-iterators-null-member","input":[[null],[2]],"filter":".[][]","status":"compatible","expected":"ok"}
+{"name":"bare-chained-iterators-scalar","input":42,"filter":".[][]","status":"compatible","expected":"runtime-error"}
+{"name":"bare-chained-iterators-nested-scalar","input":[[1],false],"filter":".[][]","status":"compatible","expected":"runtime-error"}
+{"name":"bare-chained-iterators-three-level","input":[[[1],[]],[[2],[3]]],"filter":".[][][]","status":"compatible","expected":"ok"}
