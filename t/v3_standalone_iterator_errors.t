@@ -75,6 +75,17 @@ subtest 'pipeline iteration errors only on attempted scalar traversal' => sub {
         'identity pipeline does not suppress iterator errors');
 };
 
+subtest 'adjacent root iterators preserve the value stream' => sub {
+    is_deeply(results('[[3,1],[],[2]]', '.[][]'), [3,1,2],
+        'output order and empty branches');
+    is_deeply(results('[[1],[1]]', '.[][]'), [1,1], 'duplicates remain in the stream');
+    is_deeply(results('[[],[]]', '.[][]'), [], 'no phantom null');
+    is_deeply(results('[[null],[2]]', '.[][]'), [undef,2], 'a real null remains');
+    is_deeply(results('[[[1],[]],[[2],[3]]]', '.[][][]'), [1,2,3], 'three stages');
+    assert_iterator_error('42', '.[][]', 'number', 'first iterator rejects scalar');
+    assert_iterator_error('[[1],false]', '.[][]', 'boolean', 'second iterator rejects scalar');
+};
+
 subtest 'comma alternatives preserve strict errors and stream order' => sub {
     is_deeply(results('[]', '0, .[]'), [0],
         'empty array branch does not erase previous output');

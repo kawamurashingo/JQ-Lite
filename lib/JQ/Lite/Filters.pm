@@ -41,6 +41,7 @@ sub apply {
             || $normalized =~ /\[\d+\]/
             || $normalized =~ /\[-[1-9]\d*\]/
             || $normalized =~ /\]\s*\./
+            || $normalized =~ /\A\.(?:\[\]){2,}\z/
             || index($normalized, '?') >= 0
             || $normalized =~ /\[\s*\./
             || index($normalized, '"') >= 0)
