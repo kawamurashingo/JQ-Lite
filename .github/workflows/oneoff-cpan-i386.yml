@@ -1,0 +1,70 @@
+name: One-off CPAN i386 verification
+on:
+  push:
+    branches: [dot/qa-i386-perl524]
+permissions: {}
+jobs:
+  i386:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Check published tarballs with a 32-bit threaded Perl 5.24.4
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm -i --platform linux/386 \
+            debian:bookworm-slim@sha256:8e7be210f02f8e939cfd6fafa065ac9bef1149d7cba7e7118a9260561a492e90 \
+            bash -se <<'CONTAINER'
+          set -euo pipefail
+          test "$(dpkg --print-architecture)" = i386
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -yq --no-install-recommends \
+            build-essential ca-certificates curl file
+          mkdir /tmp/check && cd /tmp/check
+          curl -fSsL --retry 2 -o perl-5.24.4.tar.gz https://www.cpan.org/src/5.0/perl-5.24.4.tar.gz
+          for version in 3.01 3.03; do
+            curl -fSsL --retry 2 -o "JQ-Lite-$version.tar.gz" \
+              "https://www.cpan.org/authors/id/S/SH/SHINGO/JQ-Lite-$version.tar.gz"
+          done
+          sha256sum -c <<'SUMS'
+          bf2f3dddb10154d833cdb415a93f1672b6d8599e87913b66c085c332cb361970  perl-5.24.4.tar.gz
+          22ef08a38177ffe28e7a8daac33f39bf4d1438159dad01bfc3d8ab34beb599cc  JQ-Lite-3.01.tar.gz
+          cd49110e1ac5fb9a2c0031dd4cc466e491d0ee3d763a4fe0967f860b08d87c9f  JQ-Lite-3.03.tar.gz
+          SUMS
+          tar xzf perl-5.24.4.tar.gz
+          (
+            cd perl-5.24.4
+            sh Configure -des -Dprefix=/tmp/check/perl-install -Duseithreads \
+              -Uuse64bitint -Uuse64bitall -Dccflags=-fcommon > ../configure.log 2>&1 ||
+              { tail -100 ../configure.log; exit 1; }
+            make -j4 > ../build.log 2>&1 || { tail -100 ../build.log; exit 1; }
+            make install > ../install.log 2>&1 || { tail -100 ../install.log; exit 1; }
+          )
+          export PATH="/tmp/check/perl-install/bin:$PATH"
+          file "$(command -v perl)" | tee abi.log
+          grep -Eq 'ELF 32-bit.*Intel 80386' abi.log
+          perl -MConfig -MJSON::PP -e '
+            printf "%s arch=%s ptrsize=%s ivsize=%s threads=%s JSON::PP=%s\n",
+              $^V, @Config{qw(archname ptrsize ivsize useithreads)}, $JSON::PP::VERSION;
+            die "Wrong compatibility environment\n" unless $^V eq v5.24.4
+              && $Config{ptrsize} == 4 && $Config{ivsize} == 4
+              && $Config{useithreads} eq "define" && $JSON::PP::VERSION eq "2.27300_01";
+          '
+          for version in 3.01 3.03; do
+            tar xzf "JQ-Lite-$version.tar.gz"
+            echo "=== JQ-Lite $version ==="
+            (
+              cd "JQ-Lite-$version"
+              perl Makefile.PL
+              make
+              if make test; then
+                echo "JQ-Lite $version: PASS"
+              elif [ "$version" = 3.01 ]; then
+                echo "::notice::JQ-Lite 3.01 comparison failed; see test details above"
+              else
+                echo "::error::JQ-Lite 3.03 full suite failed"
+                exit 1
+              fi
+            )
+          done
+          CONTAINER
