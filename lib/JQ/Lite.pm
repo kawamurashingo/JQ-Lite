@@ -26,24 +26,34 @@ sub new {
 
 sub run_query {
     my ($self, $json_text, $query) = @_;
+    return _run($self, $json_text, $query, 0);
+}
+
+sub run_data {
+    my ($self, $value, $query) = @_;
+    return _run($self, $value, $query, 1);
+}
+
+sub _run {
+    my ($self, $input, $query, $decoded) = @_;
 
     my $depth = $self->{_query_depth} || 0;
     local $self->{_query_depth} = $depth + 1;
     if ($depth == 0) {
         local $self->{_vars} = { %{ $self->{_base_vars} || {} } };
-        return _run_query_internal($self, $json_text, $query);
+        return _run_query_internal($self, $input, $query, $decoded);
     }
 
-    return _run_query_internal($self, $json_text, $query);
+    return _run_query_internal($self, $input, $query, $decoded);
 }
 
 sub _run_query_internal {
-    my ($self, $json_text, $query) = @_;
+    my ($self, $input, $query, $decoded) = @_;
 
     # Load the engine only when a query needs it; construction stays cheap.
     require JQ::Lite::Runtime;
     my $runtime = JQ::Lite::Runtime->new(owner => $self);
-    my $data = $runtime->decode_input($json_text);
+    my $data = $decoded ? _copy_data($input, {}, 0) : $runtime->decode_input($input);
 
     return ($data) if !defined $query || $query =~ /^\s*\.\s*$/;
 
@@ -52,6 +62,35 @@ sub _run_query_internal {
     my $ast = JQ::Lite::Parser::parse_ast($query);
     my $evaluator = JQ::Lite::Evaluator->new(runtime => $runtime);
     return $evaluator->evaluate($ast, $data);
+}
+
+# Keep caller-owned containers outside the evaluator, including for identity.
+sub _copy_data {
+    no warnings 'recursion';
+    my ($value, $seen, $depth) = @_;
+    my $kind = ref $value;
+    return $value unless $kind;
+    return $value if $kind eq 'JSON::PP::Boolean' && JSON::PP::is_bool($value);
+
+    require Scalar::Util;
+    die JQ::Lite::Error::Input->new(message => 'Expected a JSON-compatible Perl value')
+        if Scalar::Util::blessed($value) || ($kind ne 'ARRAY' && $kind ne 'HASH');
+    die JQ::Lite::Error::Input->new(message => 'Data exceeds 512 nested containers')
+        if $depth >= 512;
+
+    # An unfinished entry marks the active path. Reuse completed copies
+    # so a shared subtree cannot expand exponentially during validation.
+    my $id = Scalar::Util::refaddr($value);
+    if (exists $seen->{$id}) {
+        return $seen->{$id} if defined $seen->{$id};
+        die JQ::Lite::Error::Input->new(message => 'Cyclic Perl data');
+    }
+    $seen->{$id} = undef;
+    my $copy = $kind eq 'ARRAY'
+        ? [ map { _copy_data($_, $seen, $depth + 1) } @$value ]
+        : { map { $_ => _copy_data($value->{$_}, $seen, $depth + 1) } keys %$value };
+    $seen->{$id} = $copy;
+    return $copy;
 }
 
 1;
@@ -191,6 +230,16 @@ C<JQ::Lite-E<gt>new(vars =E<gt> { name =E<gt> 'Alice' })>).
 Runs a jq-like query against the given JSON string.
 Returns a list of matched results. Each result is a Perl scalar
 (string, number, arrayref, hashref, etc.) depending on the query.
+
+=head2 run_data (experimental)
+
+  my @names = $jq->run_data({ users => [{ name => 'Ada' }] }, '.users[].name');
+
+Accepts decoded Perl data directly. Strings are values, never JSON text.
+Use plain arrays and hashes by reference, strings, finite numbers,
+JSON::PP booleans and undef (null). Results follow C<run_query> list
+semantics. Containers are copied before evaluation. Unsupported references,
+cycles and nesting beyond 512 containers throw C<JQ::Lite::Error::Input>.
 
 =head1 SUPPORTED SYNTAX
 

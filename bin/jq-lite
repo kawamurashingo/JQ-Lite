@@ -4,13 +4,10 @@ use strict;
 use warnings;
 use JSON::PP;
 use Encode qw(decode encode is_utf8);
-use IO::File;
 use FindBin;
-use Term::ANSIColor;
 use Getopt::Long qw(GetOptions :config no_ignore_case bundling no_pass_through);
 use lib "$FindBin::Bin/../lib";
 use JQ::Lite;
-use JQ::Lite::Util ();
 
 my $decoder;
 my $decoder_module;
@@ -259,6 +256,7 @@ my $getopt_ok;
         my $value_text = shift @ARGV;
         $value_text = '' unless defined $value_text;
 
+        require JQ::Lite::Util;
         my $decoded = eval { JQ::Lite::Util::_decode_json($value_text) };
         if (my $err = $@) {
             $err =~ s/\s+\z//;
@@ -277,6 +275,7 @@ my $getopt_ok;
         my $file_path = shift @ARGV;
         $file_path = '' unless defined $file_path;
 
+        require IO::File;
         my $fh = IO::File->new($file_path, 'r')
           or _usage_error("Cannot open file '$file_path' for --argfile $var_name: $!");
         local $/;
@@ -284,6 +283,7 @@ my $getopt_ok;
         $json_text = '' unless defined $json_text;
         $fh->close;
 
+        require JQ::Lite::Util;
         my $decoded = eval { JQ::Lite::Util::_decode_json($json_text) };
         if (my $err = $@) {
             $err =~ s/\s+\z//;
@@ -337,6 +337,8 @@ if ($want_version) {
     exit 0;
 }
 
+require JQ::Lite::Util;
+
 $SIG{PIPE} = sub { exit 0 };
 
 END {
@@ -386,6 +388,7 @@ if (@query_files) {
         $query = '' unless defined $query;
     }
     else {
+        require IO::File;
         my $fh = IO::File->new($file, 'r')
           or _input_error("Cannot open query file '$file': $!");
         local $/;
@@ -524,6 +527,7 @@ if (@slurpfiles) {
 
         _usage_error('--slurpfile requires a file path') if !defined $file_path || $file_path eq '';
 
+        require IO::File;
         my $fh = IO::File->new($file_path, 'r')
           or _usage_error("cannot read file: $file_path");
         local $/;
@@ -697,11 +701,12 @@ sub _decode_json_stream {
 # ---------- Colorization ----------
 sub colorize_json {
     my $json = shift;
+    require Term::ANSIColor;
 
-    $json =~ s/"([^"]+)"(?=\s*:)/color("cyan")."\"$1\"".color("reset")/ge;
-    $json =~ s/(:\s*)"([^"]*)"/$1.color("green")."\"$2\"".color("reset")/ge;
-    $json =~ s/(:\s*)(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/$1.color("yellow")."$2".color("reset")/ge;
-    $json =~ s/(:\s*)(true|false|null)/$1.color("magenta")."$2".color("reset")/ge;
+    $json =~ s/"([^"]+)"(?=\s*:)/Term::ANSIColor::color("cyan")."\"$1\"".Term::ANSIColor::color("reset")/ge;
+    $json =~ s/(:\s*)"([^"]*)"/$1.Term::ANSIColor::color("green")."\"$2\"".Term::ANSIColor::color("reset")/ge;
+    $json =~ s/(:\s*)(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/$1.Term::ANSIColor::color("yellow")."$2".Term::ANSIColor::color("reset")/ge;
+    $json =~ s/(:\s*)(true|false|null)/$1.Term::ANSIColor::color("magenta")."$2".Term::ANSIColor::color("reset")/ge;
 
     return $json;
 }
