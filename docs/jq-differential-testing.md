@@ -30,6 +30,12 @@ these fields:
 - `status`: `compatible`, `planned`, `known-difference`, or `unsupported`.
 - `expected`: upstream jq outcome, `ok` or `runtime-error`.
 
+Optional `cli_args` accepts variable bindings (`--arg`, `--argjson`,
+`--rawfile`, `--slurpfile`) and `-n` / `--null-input`. Binding operands
+are consumed as values, so a literal `-n` is not a switch. Null-input
+fixtures must declare `"input": null` and must not use raw input or slurp;
+the runner closes stdin without writing. Ordinary JSON null is still sent.
+
 The runner sends the same single JSON input to both CLIs in compact-output
 mode, decodes each emitted JSON value, canonicalizes object-key ordering, and
 compares the **ordered** result stream. It compares success versus runtime
