@@ -20,6 +20,7 @@ my $ascii_output    = 0;
 my $color_output    = 0;
 my $null_input      = 0;
 my $slurp_input     = 0;
+my $json_lines      = 0;
 my @query_files;
 my $force_yaml      = 0;
 my $exit_status     = 0;
@@ -60,6 +61,12 @@ sub _compile_error {
 sub _runtime_error {
     my ($message) = @_;
     _exit_with_error('RUNTIME', 'runtime error', 3, $message);
+}
+
+sub _json_lines_output_error {
+    my $reason = "$!";
+    close STDOUT if defined fileno(STDOUT);
+    _runtime_error("Failed to write JSON Lines output: $reason");
 }
 
 sub _validate_query_syntax {
@@ -167,6 +174,7 @@ Options:
                           (use '-' to read the filter from STDIN)
   -n, --null-input     Use null as input instead of reading JSON data
   -s, --slurp          Read entire input stream as an array of JSON values
+  --json-lines         Process one JSON value per physical line (streaming)
   --yaml               Parse input as YAML (auto-detected for .yml/.yaml files)
   -h, --help           Show this help message
   --help-functions     Show list of all supported functions
@@ -216,6 +224,7 @@ my $getopt_ok;
     'exit-status|e'   => \$exit_status,
     'null-input|n'    => \$null_input,
     'slurp|s'         => \$slurp_input,
+    'json-lines'      => \$json_lines,
     'yaml'            => \$force_yaml,
     'help|h'          => \$want_help,
     'help-functions'  => \$help_functions,
@@ -367,6 +376,7 @@ my $non_help_option_used = $raw_input
   || $exit_status
   || $null_input
   || $slurp_input
+  || $json_lines
   || $force_yaml
   || @query_files
   || keys(%arg_vars)
@@ -467,6 +477,17 @@ else {
                  "       jq-lite [options] -f query.jq [file.json]");
 }
 
+# JSON Lines uses the same JSON::PP decoder as the normal runtime.
+if ($json_lines) {
+    _usage_error('--json-lines requires a query') unless defined $query;
+    _usage_error('--json-lines cannot be combined with raw input, slurp, null input or YAML')
+        if $raw_input || $slurp_input || $null_input || $force_yaml
+            || (defined $filename && $filename =~ /\.ya?ml\z/i);
+    _usage_error('--json-lines only supports --use JSON::PP')
+        if defined $decoder_choice && $decoder_choice ne 'JSON::PP';
+    $decoder_choice = 'JSON::PP';
+}
+
 # ---------- JSON decoder selection ----------
 if ($decoder_choice) {
     if ($decoder_choice eq 'JSON::MaybeXS') {
@@ -547,6 +568,59 @@ if (@slurpfiles) {
 # ---------- Validate query before reading input ----------
 if (defined $query) {
     _validate_query_syntax($query);
+}
+
+# ---------- JSON Lines (one record at a time) ----------
+if ($json_lines) {
+    my $fh;
+    if (defined $filename) {
+        open($fh, '<', $filename) or _input_error("Cannot open file '$filename': $!");
+    }
+    else {
+        _input_error('No input provided. Pass a file or pipe JSON via STDIN.') if -t STDIN;
+        $fh = \*STDIN;
+    }
+    binmode($fh, ':raw') or _input_error("Cannot set binary input mode: $!");
+    my $jq = JQ::Lite->new(raw => $raw_output, vars => \%arg_vars);
+    # Flush each result before waiting for more input.
+    select((select(STDOUT), $| = 1)[0]);
+    my $pending = '';
+    my $line_number = 0;
+    my $last_truthy = 0;
+    my $process = sub {
+        my ($line) = @_;
+        ++$line_number;
+        my $data;
+        eval { $data = JQ::Lite::Util::_decode_json($line); 1 }
+            or _input_error("Invalid JSON on line $line_number: $@");
+        my @results = eval { $jq->run_data($data, $query) };
+        _runtime_error($@) if $@;
+        print_results(@results);
+        $last_truthy = _is_truthy($results[-1]) if @results;
+    };
+    while (1) {
+        my $chunk = '';
+        my $n = sysread($fh, $chunk, 8192);
+        if (!defined $n) {
+            next if $!{EINTR};
+            _input_error("Failed to read JSON Lines input: $!");
+        }
+        last unless $n;
+        # The retained prefix contains no newline; do not rescan it.
+        my $search = length $pending;
+        $pending .= $chunk;
+        my $start = 0;
+        while ((my $end = index($pending, "\n", $search)) >= 0) {
+            $process->(substr($pending, $start, $end - $start));
+            $start = $end + 1;
+            $search = $start;
+        }
+        substr($pending, 0, $start, '') if $start;
+    }
+    $process->($pending) if length $pending;
+    close($fh) or _input_error("Cannot close input '$filename': $!") if defined $filename;
+    close(STDOUT) or _json_lines_output_error();
+    exit($exit_status && !$last_truthy ? 1 : 0);
 }
 
 # ---------- Read JSON input ----------
@@ -720,16 +794,22 @@ sub print_results {
 
     for my $r (@results) {
         if (!defined $r) {
-            print "null\n";
+            my $ok = print "null\n";
+            _json_lines_output_error() if $json_lines && !$ok;
         }
         elsif ($raw_output && !ref($r)) {
-            print encode('UTF-8', "$r"), "\n";
+            my $ok = print encode('UTF-8', "$r"), "\n";
+            _json_lines_output_error() if $json_lines && !$ok;
         }
         else {
             my $json = $pp->encode($r);
             $json = colorize_json($json) if $color_output;
-            print $json;
-            print "\n" unless $json =~ /\n\z/;
+            my $ok = print $json;
+            _json_lines_output_error() if $json_lines && !$ok;
+            if ($json !~ /\n\z/) {
+                $ok = print "\n";
+                _json_lines_output_error() if $json_lines && !$ok;
+            }
         }
     }
 }
@@ -1115,6 +1195,18 @@ STDIN).
 =item B<-n>, B<--null-input>
 
 Use C<null> as input instead of reading JSON data.
+
+=item B<--json-lines>
+
+Process one JSON value per physical line, including a final line without a
+newline. Blank lines and multiple JSON values on a single line are input
+errors. Results are emitted before the next record; use C<-c> for compact
+JSON output. Prior output remains on a later error. Input errors exit 4,
+output errors exit 3, and existing closed-pipeline behavior is unchanged.
+With C<-e>, the final emitted result determines the status (1 if none).
+Memory use depends on the largest record and per-record query results,
+not the total number of records. This mode requires JSON::PP and cannot
+be combined with raw input, slurp, null input or YAML.
 
 =item B<-s>, B<--slurp>
 
