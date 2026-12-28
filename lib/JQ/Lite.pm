@@ -53,7 +53,13 @@ sub _run_query_internal {
     # Load the engine only when a query needs it; construction stays cheap.
     require JQ::Lite::Runtime;
     my $runtime = JQ::Lite::Runtime->new(owner => $self);
-    my $data = $decoded ? _copy_data($input, {}, 0) : $runtime->decode_input($input);
+    my $data;
+    if ($decoded) {
+        ($data) = _copy_data($input, {}, 0);
+    }
+    else {
+        $data = $runtime->decode_input($input);
+    }
 
     return ($data) if !defined $query || $query =~ /^\s*\.\s*$/;
 
@@ -69,8 +75,8 @@ sub _copy_data {
     no warnings 'recursion';
     my ($value, $seen, $depth) = @_;
     my $kind = ref $value;
-    return $value unless $kind;
-    return $value if $kind eq 'JSON::PP::Boolean' && JSON::PP::is_bool($value);
+    return ($value, 0) unless $kind;
+    return ($value, 0) if $kind eq 'JSON::PP::Boolean' && JSON::PP::is_bool($value);
 
     require Scalar::Util;
     die JQ::Lite::Error::Input->new(message => 'Expected a JSON-compatible Perl value')
@@ -82,15 +88,24 @@ sub _copy_data {
     # so a shared subtree cannot expand exponentially during validation.
     my $id = Scalar::Util::refaddr($value);
     if (exists $seen->{$id}) {
-        return $seen->{$id} if defined $seen->{$id};
-        die JQ::Lite::Error::Input->new(message => 'Cyclic Perl data');
+        my $entry = $seen->{$id};
+        die JQ::Lite::Error::Input->new(message => 'Cyclic Perl data') unless $entry;
+        die JQ::Lite::Error::Input->new(message => 'Data exceeds 512 nested containers')
+            if $depth + $entry->[1] > 512;
+        return @{$entry};
     }
     $seen->{$id} = undef;
+    my $height = 1;
+    my $copy_child = sub {
+        my ($child, $child_height) = _copy_data($_[0], $seen, $depth + 1);
+        $height = $child_height + 1 if $child_height >= $height;
+        return $child;
+    };
     my $copy = $kind eq 'ARRAY'
-        ? [ map { _copy_data($_, $seen, $depth + 1) } @$value ]
-        : { map { $_ => _copy_data($value->{$_}, $seen, $depth + 1) } keys %$value };
-    $seen->{$id} = $copy;
-    return $copy;
+        ? [ map { $copy_child->($_) } @$value ]
+        : { map { $_ => $copy_child->($value->{$_}) } keys %$value };
+    $seen->{$id} = [$copy, $height];
+    return ($copy, $height);
 }
 
 1;
