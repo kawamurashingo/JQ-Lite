@@ -288,6 +288,7 @@ for compatibility guarantees.
 
 ## Documentation
 
+* [jq-lite documentation](https://jq-lite.org/docs/) · [Installation](https://jq-lite.org/docs/installation) · [jq compatibility](https://jq-lite.org/docs/compatibility)
 * [`docs/cli-contract.md`](docs/cli-contract.md) — **stable, test-backed CLI contract**
 * [`docs/library-contract.md`](docs/library-contract.md) — **stable Library API compatibility contract**
 * [`docs/library-integration.md`](docs/library-integration.md) — examples for downstream Perl/CPAN users
