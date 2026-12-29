@@ -20,6 +20,40 @@ my $fixtures = File::Spec->catfile($FindBin::Bin, 'data', 'jq-differential.jsonl
 # characters that Perl would otherwise print as single-byte values.
 my $json = JSON::PP->new->allow_nonref->canonical->utf8;
 
+# CLI fixture options are deliberately a small, explicit subset. Consume
+# variable-binding operands before identifying null-input switches: "-n"
+# can also be an ordinary string supplied via --arg.
+sub fixture_uses_null_input {
+    my (@args) = @_;
+    my $null_input = 0;
+    while (@args) {
+        my $option = shift @args;
+        if ($option eq '-n' || $option eq '--null-input') {
+            $null_input = 1;
+        }
+        elsif ($option =~ /\A(?:--arg|--argjson|--rawfile|--slurpfile)\z/) {
+            die "Missing operands for $option" if @args < 2;
+            splice @args, 0, 2;
+        }
+        else {
+            die "Unsupported fixture CLI option: $option";
+        }
+    }
+    return $null_input;
+}
+
+sub fixture_stdin {
+    my ($case, $null_input) = @_;
+    if ($null_input) {
+        die "Null-input fixture must use JSON null without raw input or slurp"
+            if defined($case->{input}) || $case->{raw_input} || $case->{slurp};
+        # jq -n does not read stdin and can exit before the parent writes.
+        return '';
+    }
+    return $case->{raw_input} ? encode('UTF-8', $case->{input})
+        : $json->encode($case->{input}) . "\n";
+}
+
 sub run_command {
     my ($cmd, $input) = @_;
     my $err = gensym;
@@ -89,6 +123,33 @@ BAIL_OUT('jq is required when JQ_DIFFERENTIAL=1: ' . $@) if $@;
 BAIL_OUT('Require jq 1.7.x; found ' . $version->{stdout})
     unless $version->{rc} == 0 && $version->{stdout} =~ /^jq-1\.7(?:\.\d+)?\s*$/;
 
+# Exercise the actual argument classification and stream construction, not
+# merely equality of two possibly empty CLI output streams.
+is(fixture_stdin({ input => undef }, fixture_uses_null_input('-n')), '',
+    'short null-input option sends no stdin');
+is(fixture_stdin({ input => undef }, fixture_uses_null_input('--null-input')), '',
+    'long null-input option sends no stdin');
+is(fixture_stdin({ input => undef }, fixture_uses_null_input()), "null\n",
+    'ordinary JSON null is still sent to stdin');
+is(fixture_stdin({ input => 42 }, fixture_uses_null_input('--arg', 'doc', '-n')), "42\n",
+    'literal -n option operand does not suppress JSON stdin');
+is(fixture_uses_null_input('--rawfile', 'doc', '-n', '--null-input'), 1,
+    'null-input switch after binding operands is detected');
+ok(!eval { fixture_uses_null_input('--arg', 'doc'); 1 },
+    'incomplete binding is rejected');
+ok(!eval { fixture_uses_null_input('--unknown'); 1 },
+    'unsupported fixture option is rejected rather than guessed');
+ok(!eval { fixture_stdin({ input => 42 }, 1); 1 },
+    'null-input fixture cannot silently discard non-null JSON');
+for my $command ([$jq_bin], [$^X, '-I' . $lib_dir, $lite_bin]) {
+    my $probe = run_command([@$command, '-c', '--arg', 'doc', '-n',
+        '--', '[., $doc]'], fixture_stdin({ input => 42 },
+            fixture_uses_null_input('--arg', 'doc', '-n')));
+    is($probe->{rc}, 0, 'literal argument subprocess exits successfully');
+    is($probe->{stdout}, "[42,\"-n\"]\n", 'literal argument and JSON input both survive');
+    is($probe->{stderr}, '', 'literal argument subprocess has no stderr');
+}
+
 open my $fh, '<', $fixtures or BAIL_OUT("Cannot read $fixtures: $!");
 my %seen;
 my $line_no = 0;
@@ -121,8 +182,8 @@ while (my $line = <$fh>) {
     my @input_args = $case->{raw_input} ? ('-R') : ();
     push @input_args, '-s' if $case->{raw_input} && $case->{slurp};
     push @input_args, map { encode('UTF-8', $_) } @$cli_args;
-    my $input = $case->{raw_input} ? encode('UTF-8', $case->{input})
-        : $json->encode($case->{input}) . "\n";
+    my $input = eval { fixture_stdin($case, fixture_uses_null_input(@$cli_args)) };
+    BAIL_OUT("Invalid CLI input for $case->{name}: $@") if $@;
     my $jq = run_command([$jq_bin, '-c', @input_args, '--', $case->{filter}], $input);
     my $lite = run_command([$^X, '-I' . $lib_dir, $lite_bin, '-c', @input_args, '--', $case->{filter}], $input);
     my $jq_kind = result_kind($jq, 0);
