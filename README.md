@@ -96,6 +96,20 @@ version bump.
 
 ---
 
+## Experimental v4 API on the development branch
+
+For data already decoded by an API client, pass the Perl value directly.
+This method is unavailable in the 3.03 release.
+
+```perl
+use JQ::Lite;
+my $jq = JQ::Lite->new;
+my $data = { users => [{ name => 'Ada' }, { name => 'Sam' }] };
+my @names = $jq->run_data($data, '.users[].name');
+```
+
+See [input and ownership rules](docs/library-contract.md#experimental-run_data).
+
 ## Environment Support
 
 | Environment          | jq | jq-lite |

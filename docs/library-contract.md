@@ -60,6 +60,25 @@ they must not rely on it being loaded as a side effect of `use JQ::Lite`.
 
 If an internal package is promoted to public API in the future, that status must be stated explicitly in user-facing documentation and accompanied by tests for its promised behavior.
 
+## Experimental run_data
+
+The v4 development branch adds `$jq->run_data($value, $query)` for
+already decoded data. This preview is outside the stable v3 API.
+Supply plain array and hash references, finite numbers, strings,
+JSON::PP booleans or undef. Use ordinary JSON-compatible values.
+A string containing JSON remains a string. Scalar types follow the same
+Perl scalar rules as the evaluator used by `run_query`.
+
+The method copies input containers before evaluation, including for
+identity queries. Shared containers can remain shared within the copy.
+Treat boolean objects as immutable. Validation and copying visit the
+whole input even for a single field. Cycles, more than 512 levels of
+nested containers and unsupported references (including other objects)
+raise `JQ::Lite::Error::Input` before filter parsing.
+
+Use list context. Ordering, empty results, nulls, variables, parse errors
+and evaluation errors follow the `run_query` contract below.
+
 ## Constructor contract
 
 `JQ::Lite->new(%options)` returns a `JQ::Lite` object.

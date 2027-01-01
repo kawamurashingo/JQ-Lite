@@ -48,6 +48,7 @@ lib/JQ/Lite/Util/Transform.pm
 LICENSE
 ci/fail-on-test-stderr.sh
 ci/v3-performance-baseline.py
+ci/v4-json-lines-memory.py
 ci/test-v3-performance-baseline.py
 docs/v3-performance.md
 ci/check-public-version-order.pl
@@ -137,6 +138,8 @@ t/keys_unsorted.t
 t/leaf_paths.t
 t/length.t
 t/library_errors.t
+t/run_data.t
+t/json_lines_cli.t
 t/v3_library_api_contract.t
 t/v3_library_cold_start.t
 t/limit.t
