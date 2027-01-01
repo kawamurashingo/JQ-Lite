@@ -34,6 +34,21 @@ apk add jq-lite # or perl-jq-lite
 
 ---
 
+## Parse JSON without jq
+
+With jq-lite installed, run this example in a POSIX shell to list failed CI jobs:
+
+```sh
+printf '%s\n' '{"jobs":[{"name":"lint","status":"ok"},{"name":"build","status":"failed"}]}' |\
+  jq-lite -r '.jobs[] | select(.status == "failed") | .name'
+```
+
+The only output is `build`. The filter selects failed jobs and `-r` prints
+each name without JSON quotes. If every job passes, there is no output.
+This reads a single JSON document. jq's `--stream` option is unsupported.
+
+[Example and setup guides](https://jq-lite.org/docs/#parse-json) · [Compatibility](https://jq-lite.org/docs/compatibility)
+
 ## Design Goals
 
 * **Stable CLI contract**
