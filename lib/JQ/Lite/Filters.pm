@@ -125,7 +125,7 @@ sub apply {
 
         # support for variable references like $var or $var.path
         if ($normalized =~ /^\$(\w+)(.*)$/s) {
-            my ($var_name, $suffix) = ($1, $2 // '');
+            my ($var_name, $suffix) = ($1, defined($2) ? $2 : '');
             my (undef, $operator) =
                 JQ::Lite::Util::_split_top_level_comparison($normalized);
             # Do not swallow a complete comparison or stream-aware
@@ -248,8 +248,8 @@ sub apply {
                 $catch_expr = substr($body, $catch_index + 5);
             }
 
-            $try_expr   = JQ::Lite::Util::_strip_wrapping_parens($try_expr // '');
-            $catch_expr = JQ::Lite::Util::_strip_wrapping_parens($catch_expr // '');
+            $try_expr   = JQ::Lite::Util::_strip_wrapping_parens(defined($try_expr) ? $try_expr : '');
+            $catch_expr = JQ::Lite::Util::_strip_wrapping_parens(defined($catch_expr) ? $catch_expr : '');
             $catch_expr =~ s/^\s+// if defined $catch_expr;
 
             @next_results = ();
@@ -1681,8 +1681,8 @@ sub apply {
                             next unless defined $key;
 
                             $counts{$key}++;
-                            $values{$key}      //= $item;
-                            $first_index{$key} //= $i;
+                            $values{$key} = $item unless defined $values{$key};
+                            $first_index{$key} = $i unless defined $first_index{$key};
 
                             my $count = $counts{$key};
                             my $index = $first_index{$key};
@@ -1804,11 +1804,13 @@ sub apply {
                             && !defined(tied %$a) && !defined(tied %$b)) {
                             my $a_val = exists $a->{$key_path} ? $a->{$key_path} : undef;
                             my $b_val = exists $b->{$key_path} ? $b->{$key_path} : undef;
-                            $cmp->($a_val // '', $b_val // '');
+                            $cmp->(defined($a_val) ? $a_val : '', defined($b_val) ? $b_val : '');
                         }
                         else {
-                            my $a_val = (JQ::Lite::Util::_traverse($a, $key_path))[0] // '';
-                            my $b_val = (JQ::Lite::Util::_traverse($b, $key_path))[0] // '';
+                            my $a_val = (JQ::Lite::Util::_traverse($a, $key_path))[0];
+                            $a_val = '' unless defined $a_val;
+                            my $b_val = (JQ::Lite::Util::_traverse($b, $key_path))[0];
+                            $b_val = '' unless defined $b_val;
                             $cmp->($a_val, $b_val);
                         }
                     } @$item;

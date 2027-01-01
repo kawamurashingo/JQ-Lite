@@ -423,7 +423,7 @@ sub _apply_assignment {
     return $item unless defined $item;
     return $item unless defined $path && length $path;
 
-    $operator //= '=';
+    $operator = '=' unless defined $operator;
 
     my $value = _resolve_assignment_value($self, $item, $value_spec);
 
@@ -522,7 +522,7 @@ sub _resolve_assignment_value {
     return undef unless defined $value_spec;
 
     if ($value_spec->{type} && $value_spec->{type} eq 'path') {
-        my $path = $value_spec->{value} // '';
+        my $path = defined($value_spec->{value}) ? $value_spec->{value} : '';
         $path =~ s/^\.//;
 
         my @values = _traverse($item, $path);
@@ -530,7 +530,7 @@ sub _resolve_assignment_value {
     }
 
     if ($value_spec->{type} && $value_spec->{type} eq 'expression') {
-        my $expr = $value_spec->{value} // '';
+        my $expr = defined($value_spec->{value}) ? $value_spec->{value} : '';
 
         my ($values, $ok) = _evaluate_value_expression($self, $item, $expr);
         if ($ok) {
@@ -618,7 +618,7 @@ sub _normalize_path_array_index {
 sub _parse_path_segments {
     my ($path) = @_;
 
-    $path //= '';
+    $path = '' unless defined $path;
     $path =~ s/^\s+|\s+$//g;
 
     my @segments;
@@ -884,7 +884,7 @@ sub _apply_leaf_paths {
 sub _validate_path_array {
     my ($path, $caller) = @_;
 
-    $caller //= 'getpath';
+    $caller = 'getpath' unless defined $caller;
 
     die "$caller(): path must be an array" if ref($path) ne 'ARRAY';
 
@@ -914,7 +914,7 @@ sub _apply_getpath {
 
     return undef unless defined $value;
 
-    $expr //= '';
+    $expr = '' unless defined $expr;
     $expr =~ s/^\s+|\s+$//g;
     return undef if $expr eq '';
 
@@ -957,7 +957,7 @@ sub _apply_setpath {
 
     return $value unless defined $value;
 
-    $paths_expr //= '';
+    $paths_expr = '' unless defined $paths_expr;
     $paths_expr =~ s/^\s+|\s+$//g;
     return $value if $paths_expr eq '';
 

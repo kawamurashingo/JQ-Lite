@@ -43,8 +43,18 @@ sub _decode_json {
 # evaluator. Skip quoted JSON strings, including escaped quotes and URLs.
 sub _decode_query_literal {
     my ($text) = @_;
-    die "jq alternative is not a JSON literal\n"
-        if index($text, '//') >= 0 && $text =~ m{"(?:[^"\\]++|\\.)*+"(*SKIP)(*FAIL)|//}s;
+    if (index($text, '//') >= 0) {
+        my $quoted = 0;
+        while ($text =~ m{(\\.|"|//)}gs) {
+            my $token = $1;
+            if ($token eq '"') {
+                $quoted = !$quoted;
+            }
+            elsif (!$quoted && $token eq '//') {
+                die "jq alternative is not a JSON literal\n";
+            }
+        }
+    }
     return _decode_json($text);
 }
 
@@ -1508,7 +1518,7 @@ sub _evaluate_value_expression {
     }
 
     if ($copy =~ /^\$(\w+)(.*)$/s) {
-        my ($var, $suffix) = ($1, $2 // '');
+        my ($var, $suffix) = ($1, defined($2) ? $2 : '');
         my @values = _evaluate_variable_reference($self, $var, $suffix);
         return (\@values, 1);
     }
@@ -1916,6 +1926,44 @@ sub _is_scoped_try_stream_operand {
     return @conditional == 1;
 }
 
+# On Perl 5.8 nested anonymous subs in a recursive visitor can lose
+# their outer captures. Build the inner callback in a separate scope.
+sub _bound_left_callback {
+    my ($right, $operator, $emit, $matched) = @_;
+    return sub {
+        my ($left) = @_;
+        if ($operator eq '+') {
+            $emit->(_apply_addition($left, $right));
+        }
+        elsif ($operator eq '-') {
+            my $left_num = _coerce_number_strict($left, 'left operand');
+            my $right_num = _coerce_number_strict($right, 'right operand');
+            $emit->($left_num - $right_num);
+        }
+        else {
+            my $value = _compare_values($left, $operator, $right)
+                ? JSON::PP::true : JSON::PP::false;
+            if ($matched) {
+                return unless _is_truthy($value);
+                $$matched = 1;
+            }
+            $emit->($value);
+        }
+    };
+}
+
+sub _emit_binary_bounds {
+    my ($self, $context, $lhs, $operator, $rhs, $emit, $fallback) = @_;
+    my $matched = 0;
+    _emit_slice_bound_stream($self, $context, $rhs, sub {
+        my $callback = _bound_left_callback($_[0], $operator, $emit,
+            defined($fallback) ? \$matched : undef);
+        _emit_slice_bound_stream($self, $context, $lhs, $callback);
+    });
+    _emit_slice_bound_stream($self, $context, $fallback, $emit)
+        if defined($fallback) && !$matched;
+}
+
 sub _emit_slice_bound_stream {
     my ($self, $context, $expr, $emit) = @_;
     my $copy = _strip_wrapping_parens($expr);
@@ -1935,7 +1983,7 @@ sub _emit_slice_bound_stream {
         my $operand = _strip_wrapping_parens($raw_operand);
         if ($operand ne $raw_operand) {
             my $in_emit = 0;
-            local $@;
+            # Localizing $@ here masks downstream exceptions before Perl 5.14.
             my $ok = eval {
                 _emit_slice_bound_stream($self, $context, $operand, sub {
                     $in_emit = 1;
@@ -1984,27 +2032,8 @@ sub _emit_slice_bound_stream {
                 _split_conditional_rhs_fallback($if_rhs);
         }
         my $rhs_expr = defined($outer_fallback) ? $compare_rhs : $if_rhs;
-        my $have_comparison_value = 0;
-        _emit_slice_bound_stream($self, $context, $rhs_expr, sub {
-            my $right = $_[0];
-            _emit_slice_bound_stream($self, $context, $if_lhs, sub {
-                my $left = $_[0];
-                my $value = _compare_values($left, $if_operator, $right)
-                    ? JSON::PP::true : JSON::PP::false;
-                # jq's // keeps truthy comparison results; a false/null
-                # comparison must fall back rather than be emitted.
-                if (defined($outer_fallback)) {
-                    return unless _is_truthy($value);
-                    $have_comparison_value = 1;
-                }
-                $emit->($value);
-            });
-        });
-        if (defined($outer_fallback) && !$have_comparison_value) {
-            _emit_slice_bound_stream(
-                $self, $context, $outer_fallback, $emit
-            );
-        }
+        _emit_binary_bounds($self, $context, $if_lhs, $if_operator,
+            $rhs_expr, $emit, $outer_fallback);
         return;
     }
 
@@ -2080,13 +2109,8 @@ sub _emit_slice_bound_stream {
         # comparison. Reuse the visitor for both operands so the
         # actual try/catch is reached only after outer operators.
         if ($scoped_try) {
-            _emit_slice_bound_stream($self, $context, $compare_rhs, sub {
-                my $right = $_[0];
-                _emit_slice_bound_stream($self, $context, $compare_lhs, sub {
-                    $emit->(_compare_values($_[0], $comparison, $right)
-                        ? JSON::PP::true : JSON::PP::false);
-                });
-            });
+            _emit_binary_bounds($self, $context, $compare_lhs,
+                $comparison, $compare_rhs, $emit);
             return;
         }
         my ($values, $ok) = _evaluate_value_expression($self, $context, $copy);
@@ -2125,19 +2149,7 @@ sub _emit_slice_bound_stream {
     if (defined $additive) {
         # Split at the last binary + or - to preserve left associativity
         # while visiting each operand stream in jq's right-major order.
-        _emit_slice_bound_stream($self, $context, $rhs, sub {
-            my $right = $_[0];
-            _emit_slice_bound_stream($self, $context, $lhs, sub {
-                if ($additive eq '+') {
-                    $emit->(_apply_addition($_[0], $right));
-                }
-                else {
-                    my $left_num = _coerce_number_strict($_[0], 'left operand');
-                    my $right_num = _coerce_number_strict($right, 'right operand');
-                    $emit->($left_num - $right_num);
-                }
-            });
-        });
+        _emit_binary_bounds($self, $context, $lhs, $additive, $rhs, $emit);
         return;
     }
 
@@ -2329,13 +2341,13 @@ sub _looks_like_assignment {
 sub _parse_assignment_expression {
     my ($expr) = @_;
 
-    $expr //= '';
+    $expr = '' unless defined $expr;
 
     my ($lhs, $op, $rhs) = ($expr =~ /^(.*?)\s*(\|=|[+\-*\/]?=)\s*(.*)$/s);
 
-    $lhs //= '';
-    $rhs //= '';
-    $op  //= '=';
+    $lhs = '' unless defined $lhs;
+    $rhs = '' unless defined $rhs;
+    $op = '=' unless defined $op;
 
     $lhs =~ s/^\s+|\s+$//g;
     $rhs =~ s/^\s+|\s+$//g;
@@ -2350,7 +2362,7 @@ sub _parse_assignment_expression {
 sub _parse_assignment_value {
     my ($raw) = @_;
 
-    $raw //= '';
+    $raw = '' unless defined $raw;
     $raw =~ s/^\s+|\s+$//g;
 
     if ($raw =~ /^\.(.+)$/) {

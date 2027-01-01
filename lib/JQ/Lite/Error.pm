@@ -16,15 +16,15 @@ sub category { return 'unknown' }
 sub as_string { return $_[0]->message }
 
 package JQ::Lite::Error::Input;
-use parent -norequire, 'JQ::Lite::Error';
+our @ISA = ('JQ::Lite::Error');
 sub category { return 'input' }
 
 package JQ::Lite::Error::Parse;
-use parent -norequire, 'JQ::Lite::Error';
+our @ISA = ('JQ::Lite::Error');
 sub category { return 'parse' }
 
 package JQ::Lite::Error::Evaluation;
-use parent -norequire, 'JQ::Lite::Error';
+our @ISA = ('JQ::Lite::Error');
 sub category { return 'evaluation' }
 
 1;

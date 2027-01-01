@@ -2,13 +2,13 @@
 
 use strict;
 use warnings;
-use JSON::PP;
 use Encode qw(decode encode is_utf8);
 use IO::File;
 use FindBin;
 use Term::ANSIColor;
 use Getopt::Long qw(GetOptions :config no_ignore_case bundling no_pass_through);
 use lib "$FindBin::Bin/../lib";
+use JSON::PP;
 use JQ::Lite;
 use JQ::Lite::Util ();
 
@@ -389,7 +389,8 @@ if (@query_files) {
         my $fh = IO::File->new($file, 'r')
           or _input_error("Cannot open query file '$file': $!");
         local $/;
-        $query = <$fh> // '';
+        $query = <$fh>;
+        $query = '' unless defined $query;
         $fh->close;
     }
 }
@@ -584,7 +585,7 @@ if ($raw_input) {
 
 my @raw_lines;
 if ($raw_input) {
-    my $text    = _decode_utf8_text($json_text // '');
+    my $text    = _decode_utf8_text(defined($json_text) ? $json_text : '');
     my $encoder = JSON::PP->new->utf8->allow_nonref;
 
     if ($slurp_input) {
@@ -651,7 +652,8 @@ sub _build_yaml_loader {
         require CPAN::Meta::YAML;
         return (
             sub {
-                my $string = shift // '';
+                my $string = shift;
+                $string = '' unless defined $string;
                 my $docs   = CPAN::Meta::YAML->read_string($string);
                 if (!defined $docs) {
                     my $err;
