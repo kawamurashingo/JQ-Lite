@@ -53,7 +53,15 @@ sub _run_query_internal {
     # Load the engine only when a query needs it; construction stays cheap.
     require JQ::Lite::Runtime;
     my $runtime = JQ::Lite::Runtime->new(owner => $self);
-    my $data = $decoded ? _copy_data($input, {}, 0) : $runtime->decode_input($input);
+    my $data;
+    if (!$decoded) {
+        $data = $runtime->decode_input($input);
+    } elsif (!ref($input) || (ref($input) eq 'JSON::PP::Boolean' && JSON::PP::is_bool($input))) {
+        $data = $input;
+    } else {
+        require Scalar::Util;
+        $data = _copy_data($input, {}, 0);
+    }
 
     return ($data) if !defined $query || $query =~ /^\s*\.\s*$/;
 
@@ -72,7 +80,6 @@ sub _copy_data {
     return $value unless $kind;
     return $value if $kind eq 'JSON::PP::Boolean' && JSON::PP::is_bool($value);
 
-    require Scalar::Util;
     die JQ::Lite::Error::Input->new(message => 'Expected a JSON-compatible Perl value')
         if Scalar::Util::blessed($value) || ($kind ne 'ARRAY' && $kind ne 'HASH');
     die JQ::Lite::Error::Input->new(message => 'Data exceeds 512 nested containers')
@@ -82,13 +89,18 @@ sub _copy_data {
     # so a shared subtree cannot expand exponentially during validation.
     my $id = Scalar::Util::refaddr($value);
     if (exists $seen->{$id}) {
-        return $seen->{$id} if defined $seen->{$id};
-        die JQ::Lite::Error::Input->new(message => 'Cyclic Perl data');
+        my $copy = $seen->{$id};
+        die JQ::Lite::Error::Input->new(message => 'Cyclic Perl data') unless defined $copy;
+        if ($depth > 1 && $depth + scalar(keys %$seen) > 512) {
+            require JQ::Lite::CopyBudget;
+            JQ::Lite::CopyBudget::verify($copy, 512 - $depth, ($seen->{budget} ||= {}));
+        }
+        return $copy;
     }
     $seen->{$id} = undef;
     my $copy = $kind eq 'ARRAY'
-        ? [ map { _copy_data($_, $seen, $depth + 1) } @$value ]
-        : { map { $_ => _copy_data($value->{$_}, $seen, $depth + 1) } keys %$value };
+        ? [ map { ref($_) ? _copy_data($_, $seen, $depth + 1) : $_ } @$value ]
+        : { map { $_ => (ref($value->{$_}) ? _copy_data($value->{$_}, $seen, $depth + 1) : $value->{$_}) } keys %$value };
     $seen->{$id} = $copy;
     return $copy;
 }

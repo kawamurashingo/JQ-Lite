@@ -23,6 +23,7 @@ docs/v3-beta1-release-notes.md
 docs/v3-rc1-release-notes.md
 install-jq-lite.ps1
 lib/JQ/Lite.pm
+lib/JQ/Lite/CopyBudget.pm
 lib/JQ/Lite/Tokenizer.pm
 lib/JQ/Lite/Value.pm
 lib/JQ/Lite/Runtime.pm
@@ -139,6 +140,7 @@ t/leaf_paths.t
 t/length.t
 t/library_errors.t
 t/run_data.t
+t/run_data_shared_budget.t
 t/json_lines_cli.t
 t/v3_library_api_contract.t
 t/v3_library_cold_start.t
