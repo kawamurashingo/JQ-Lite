@@ -142,6 +142,7 @@ t/library_errors.t
 t/run_data.t
 t/run_data_shared_budget.t
 t/run_data_chain_copy.t
+t/run_data_tied_fetch.t
 t/json_lines_cli.t
 t/v3_library_api_contract.t
 t/v3_library_cold_start.t

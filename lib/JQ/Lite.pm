@@ -88,15 +88,14 @@ sub _copy_data {
     # An unfinished entry marks the active path. Reuse completed copies
     # so a shared subtree cannot expand exponentially during validation.
     my $id = Scalar::Util::refaddr($value);
-    if (exists $seen->{$id}) {
-        my $copy = $seen->{$id};
-        die JQ::Lite::Error::Input->new(message => 'Cyclic Perl data') unless defined $copy;
+    if (defined(my $copy = $seen->{$id})) {
         if ($depth > 1 && $depth + scalar(keys %$seen) > 512) {
             require JQ::Lite::CopyBudget;
             JQ::Lite::CopyBudget::verify($copy, 512 - $depth, ($seen->{budget} ||= {}));
         }
         return $copy;
     }
+    die JQ::Lite::Error::Input->new(message => 'Cyclic Perl data') if exists $seen->{$id};
     $seen->{$id} = undef;
     if ($depth >= 16 && $kind eq 'ARRAY' && !tied(@$value) && @$value == 1) {
         require JQ::Lite::CopyBudget;
@@ -104,7 +103,7 @@ sub _copy_data {
     }
     my $copy = $kind eq 'ARRAY'
         ? [ map { ref($_) ? _copy_data($_, $seen, $depth + 1) : $_ } @$value ]
-        : { map { $_ => (ref($value->{$_}) ? _copy_data($value->{$_}, $seen, $depth + 1) : $value->{$_}) } keys %$value };
+        : { map { my $child = $value->{$_}; $_ => (ref($child) ? _copy_data($child, $seen, $depth + 1) : $child) } keys %$value };
     $seen->{$id} = $copy;
     return $copy;
 }
