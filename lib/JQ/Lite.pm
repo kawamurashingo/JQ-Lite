@@ -98,6 +98,10 @@ sub _copy_data {
         return $copy;
     }
     $seen->{$id} = undef;
+    if ($depth >= 16 && $kind eq 'ARRAY' && !tied(@$value) && @$value == 1) {
+        require JQ::Lite::CopyBudget;
+        return JQ::Lite::CopyBudget::copy_chain($value, $seen, $depth, $id);
+    }
     my $copy = $kind eq 'ARRAY'
         ? [ map { ref($_) ? _copy_data($_, $seen, $depth + 1) : $_ } @$value ]
         : { map { $_ => (ref($value->{$_}) ? _copy_data($value->{$_}, $seen, $depth + 1) : $value->{$_}) } keys %$value };

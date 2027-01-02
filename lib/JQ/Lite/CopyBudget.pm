@@ -10,6 +10,8 @@ sub verify {
     my $initial = $budget;
     return if exists($memo->{$start}) && $memo->{$start} <= $budget;
     while (1) {
+        my $known = $memo->{Scalar::Util::refaddr($value)};
+        last if defined($known) && $known <= $budget;
         die JQ::Lite::Error::Input->new(message => 'Data exceeds 512 nested containers')
             if $budget-- <= 0;
         my $kind=ref($value);
@@ -35,5 +37,42 @@ sub verify {
     }
     $memo->{$start}=$initial;
     return;
+}
+# Tail-copy a deep chain of ordinary, one-element arrays. Keep the same
+# active-path markers until its terminating child has been fully validated.
+sub copy_chain {
+    no warnings 'recursion';
+    my ($value, $seen, $depth, $id) = @_;
+    my @ids = ($id);
+    my ($copy, $tail_height);
+    while (1) {
+        my $child = $value->[0];
+        if ($depth < 511 && ref($child) eq 'ARRAY' && !Scalar::Util::blessed($child)
+                && !tied(@$child) && @$child == 1) {
+            my $child_id = Scalar::Util::refaddr($child);
+            if (!exists $seen->{$child_id}) {
+                $seen->{$child_id} = undef;
+                push @ids, $child_id;
+                $value = $child;
+                ++$depth;
+                next;
+            }
+        }
+        $copy = ref($child) ? JQ::Lite::_copy_data($child, $seen, $depth+1) : $child;
+        my $kind=ref($copy);
+        $tail_height=0 if !$kind || $kind eq 'JSON::PP::Boolean';
+        $tail_height=1 if ($kind eq 'ARRAY' && !@$copy) || ($kind eq 'HASH' && !keys %$copy);
+        last;
+    }
+    for my $key (reverse @ids) {
+        $copy = [$copy];
+        $seen->{$key} = $copy;
+    }
+    # An exactly known chain height gives a cheap proof for future reuse.
+    # Only cache meaningful long chains to avoid per-node metadata.
+    if (defined($tail_height) && @ids >= 16) {
+        ($seen->{budget} ||= {})->{Scalar::Util::refaddr($copy)} = scalar(@ids) + $tail_height;
+    }
+    return $copy;
 }
 1;
